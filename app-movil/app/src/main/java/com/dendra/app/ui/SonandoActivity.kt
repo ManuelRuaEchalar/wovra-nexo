@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dendra.app.data.alarm.Alarm
+import com.dendra.app.domain.model.ShieldStatus
 import com.dendra.app.service.ServiceLocator
 import com.dendra.app.ui.theme.DendraTheme
 import com.dendra.app.ui.theme.Tinta
@@ -31,8 +32,8 @@ import com.dendra.app.ui.theme.Tipo
 /**
  * "Hacer sonar": mientras el celular suena, la pantalla se enciende en blanco al
  * brillo máximo, encima del bloqueo. Junto con la sirena y la linterna, delata al
- * equipo en la oscuridad, dentro de un bolso o bajo un cojín. Tocarla lo silencia;
- * se cierra sola cuando la alarma termina.
+ * equipo en la oscuridad, dentro de un bolso o bajo un cojín. Tocarla lo silencia, salvo que el
+ * equipo esté reportado como robado y bloqueado; se cierra sola cuando la alarma termina.
  */
 class SonandoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,10 +48,13 @@ class SonandoActivity : ComponentActivity() {
         setContent {
             DendraTheme {
                 val sonando by Alarm.sonando.collectAsStateWithLifecycle()
+                val estado by locator.coordinator.state.collectAsStateWithLifecycle()
+                val robado = estado.status == ShieldStatus.ALERTA_ROBO
                 LaunchedEffect(sonando) { if (!sonando) finish() }
                 Column(
                     Modifier.fillMaxSize().background(Color.White)
                         .clickable(remember { MutableInteractionSource() }, indication = null) {
+                            if (!locator.canSilence()) return@clickable
                             Alarm.stop(this@SonandoActivity)
                             locator.notifier.cancelRing()
                             finish()
@@ -64,7 +68,9 @@ class SonandoActivity : ComponentActivity() {
                             ?: "Están buscando este celular",
                         style = Tipo.Fila, color = Tinta.copy(alpha = 0.55f), textAlign = TextAlign.Center
                     )
-                    Text("Toca para silenciar", style = Tipo.Nota, color = Tinta.copy(alpha = 0.35f))
+                    Text(
+                        if (robado) "Está reportado como robado. Desbloquéalo para silenciar." else "Toca para silenciar",
+                        style = Tipo.Nota, color = Tinta.copy(alpha = 0.35f))
                 }
             }
         }

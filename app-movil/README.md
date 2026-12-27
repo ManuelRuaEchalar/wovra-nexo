@@ -14,11 +14,15 @@ diseño **Halo + Nocturno**.
 | Cascada internet → SMS → Bluetooth → memoria local | Funciona (ver notas) |
 | Seguimiento en vivo con mapa y ruta completa | Funciona |
 | Búsqueda de cerca por Bluetooth ("caliente/frío") y hacer sonar | Funciona |
-| Búsqueda con dirección (girar con la brújula), sonar + linterna y órdenes por Bluetooth directo | Programado en la 0.3, **sin probar en teléfonos** |
+| Flecha hacia el celular: junta señal, brújula y pasos | La brújula y la distancia funcionan en teléfonos; la puntería de la flecha al caminar está probada **solo en simulación** |
+| Flecha y metros hacia la última ubicación cuando no hay señal Bluetooth | Programado en la 0.5, **sin probar en teléfonos** |
+| Sirena propia, linterna, silenciar a distancia y órdenes por Bluetooth directo, sin internet | Funciona (dos Xiaomi) |
+| Aviso Bluetooth de largo alcance (LE Coded), si los dos teléfonos lo soportan | Se emite en un Redmi Note 14; **alcance sin medir** |
+| El Escudo vuelve solo al actualizar o si lo cierran, aun sin autoinicio | Funciona al actualizar, si el apagado falso está activado en Accesibilidad |
 | Alerta sola al quedar aislado; apagado falso con prioridad sobre la pantalla de perdido | Programado en la 0.3, **sin probar en teléfonos** |
 | Guardián: celular de quien va contigo | Funciona |
 | Guardián: llavero Bluetooth tipo iTag | Programado, **sin probar con un llavero real** |
-| Apagado falso | Funciona con el permiso de accesibilidad (ver notas) |
+| Apagado falso | Funciona en MIUI (Android 13) y HyperOS (Android 16) con el permiso de accesibilidad (ver notas) |
 | Modo encontrado (pantalla sobre el bloqueo) | Funciona |
 | Fotos con la cámara frontal, desbloqueo fallido | No incluido |
 
@@ -52,6 +56,39 @@ diseño **Halo + Nocturno**.
   internet, nunca por SMS, para no gastar el saldo de un desconocido.
 - **La ubicación no sale del teléfono en el día a día.** Solo se comparte al
   estar reportado.
+
+## Cómo se encuentra de cerca
+
+Un celular no mide de dónde viene una señal Bluetooth, solo con qué fuerza llega.
+La flecha sale de juntar tres datos (`SignalLocator`, un filtro de partículas):
+
+1. **Fuerza de la señal.** Da una distancia aproximada. El aviso declara con qué
+   potencia salió, para no confundir "lejos" con "emite bajo".
+2. **Pasos y rumbo.** Si al caminar 5 m al norte la señal sube, está al norte. Los
+   pasos se cuentan con el acelerómetro (`StepDetector`, sin pedir permisos) y el
+   rumbo viene del Fused Orientation Provider de Google Play, que corrige el norte
+   magnético e informa su margen de error.
+3. **El cuerpo de quien busca** tapa la señal cuando le da la espalda al equipo.
+
+El abanico de la flecha es su margen: ancho = todavía duda. En simulación (200
+búsquedas por caso, con rebotes y lecturas perdidas) termina a menos de 3 m en 45 s
+en el 83 % de los casos, contra 57 % del método anterior, que solo usaba el giro. En
+la calle los números serán otros: falta medirlo con dos teléfonos.
+
+Otras decisiones:
+
+- **Sirena** (`Siren`): barridos de 1,8 a 4 kHz, donde el oído es más sensible, con
+  golpes de ruido que ayudan a ubicar de dónde viene. Suena por el parlante propio
+  aunque haya audífonos y repone el volumen si lo bajan. Reportado como robado y
+  bloqueado, solo la corta el círculo.
+- **Ubicación:** espera unos segundos a que el GPS mejore la primera lectura y
+  guarda la hora real de cada punto. Si no logra ubicarse, el aviso Bluetooth marca
+  la posición como "última conocida" y no la hace pasar por actual.
+- **Bluetooth:** si lo apagan y lo encienden, aviso y escaneo se vuelven a montar.
+  Se respeta el límite de Android de 5 escaneos cada 30 s, que falla en silencio.
+- **Seguir vivo:** una alarma revisa cada 15 min que el servicio corra (`Vigia`). En
+  Xiaomi hacen falta además *Autoinicio* y mostrar pantallas sobre el bloqueo; el
+  inicio de la app avisa lo que falte.
 
 ## Compilar e instalar
 
@@ -93,12 +130,11 @@ guardó mientras tanto.
 
 **4. Buscar de cerca.** En B, en el seguimiento de A: *Buscar de cerca*. B le
 pide a A que emita su aviso Bluetooth al máximo (dura 3 min y se renueva).
-Los pitidos se aceleran de forma continua al acercarte. Para saber **hacia
-dónde**: sostén B frente al pecho y gira despacio una vuelta completa; el
-anillo se va llenando por direcciones y aparece una flecha hacia donde la
-señal llega más fuerte (tu cuerpo la tapa cuando le das la espalda a A).
-Camina unos pasos y vuelve a girar. *Hacer sonar* hace sonar a A a todo
-volumen, con la linterna parpadeando, aunque esté en silencio.
+Los pitidos se aceleran de forma continua al acercarte. Mientras no haya señal,
+la flecha apunta a la última ubicación recibida y dice a cuántos metros está. Con
+señal: sostén B frente al pecho, gira despacio una vuelta y camina hacia la flecha;
+se corrige con cada paso. *Hacer sonar* hace sonar a A a todo volumen durante un
+minuto, con la linterna parpadeando, aunque esté en silencio; *Silenciar* lo corta.
 
 **4b. Sin internet en ninguno de los dos.** Apaga datos y WiFi en A y en B y
 repite el paso 4: con A a la vista por Bluetooth, *Hacer sonar* y *Reportar*
@@ -155,8 +191,10 @@ registro propio.
   recibida, o haber captado el Bluetooth de alguien del círculo.
 - La alerta sola solo actúa si hay un guardián configurado; sin guardián, un
   equipo aislado solo entra en alerta por apagado o retiro de chip.
-- La flecha de dirección depende de que el cuerpo tape la señal: en cuartos
-  pequeños con muchos rebotes puede no aparecer (hace falta 6 dB de contraste).
+- La flecha es una estimación: con muchos rebotes (cuartos pequeños, metal) puede
+  tardar o equivocarse. Sirve caminar unos metros en otra dirección.
+- Un celular apagado no emite Bluetooth. Para ese caso conviene tener activada
+  también la red *Encontrar* de Google, que no está abierta a otras apps.
 - Los reportes pendientes de entregar por Bluetooth se pierden si se cierra la
   app de quien reportó.
 - Tras reiniciar, Android no deja correr la app hasta el primer desbloqueo.

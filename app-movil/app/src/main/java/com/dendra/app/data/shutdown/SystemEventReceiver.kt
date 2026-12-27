@@ -9,12 +9,13 @@ import com.dendra.app.service.ServiceLocator
 /**
  * Receiver declarado en el manifest. Al encender el equipo vuelve a levantar
  * el Escudo: "para flashearlo hay que encenderlo", y al encender vuelve a
- * reportar. (El apagado lo capta el servicio mientras está vivo.)
+ * reportar. También tras actualizar la app, que detiene el servicio. (El apagado lo capta el servicio mientras está vivo.)
  */
 class SystemEventReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val boot = intent.action == Intent.ACTION_BOOT_COMPLETED
+        if (!boot && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         if (!ServiceLocator.from(context).config.shieldEnabled) return
-        EscudoService.start(context, fromBoot = true)
+        EscudoService.start(context, fromBoot = boot)
     }
 }

@@ -77,6 +77,7 @@ class ServiceLocator private constructor(context: Context) {
     val feedback: FeedbackEmitter by lazy { ToneFeedbackEmitter(appContext) }
 
     val compass by lazy { com.dendra.app.data.finder.Compass(appContext) }
+    val tracker = FusedLocationTracker(appContext)
 
     private val sms = SmsCommLink(appContext, config, circle)
 
@@ -112,16 +113,14 @@ class ServiceLocator private constructor(context: Context) {
     fun reachable(): Boolean = relay.hasInternet() || sms.isAvailable()
 
     val coordinator = EscudoCoordinator(
-        tracker = FusedLocationTracker(appContext),
+        tracker = tracker,
         log = locationLog,
         cascade = cascade,
         signals = AndroidSystemSignalSource(appContext),
         battery = battery,
         store = ShieldStore(appContext),
         events = events,
-        isLocked = {
-            (appContext.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
-        }
+        isLocked = ::locked
     )
 
     init {
@@ -138,18 +137,35 @@ class ServiceLocator private constructor(context: Context) {
                 if (command == RemoteCommand.ROBO) coordinator.reportStolen(by = from.name)
                 else coordinator.reportLost(by = from.name)
             }
-            RemoteCommand.RECUPERADO -> coordinator.standDown(by = from.name)
+            RemoteCommand.RECUPERADO -> {
+                coordinator.standDown(by = from.name)
+                Alarm.stop(appContext)
+                notifier.cancelRing()
+            }
             RemoteCommand.SONAR -> {
                 Alarm.ring(appContext, RING_SECONDS, flash = true)
-                notifier.ringing(from.name)
+                notifier.ringing(from.name, canSilence = canSilence())
                 // Con el servicio de accesibilidad activo, la pantalla blanca se abre aunque esté desbloqueado.
                 FakeShutdownService.instance?.launch(notifier.sonando(from.name))
+            }
+            RemoteCommand.SILENCIAR -> {
+                Alarm.stop(appContext)
+                notifier.cancelRing()
             }
             RemoteCommand.BUSCAR -> seekUntil.value = System.currentTimeMillis() + SEEK_MS
             RemoteCommand.GUARDIAN_ON -> circle.update(from.id) { it.copy(iWatch = true) }
             RemoteCommand.GUARDIAN_OFF -> circle.update(from.id) { it.copy(iWatch = false) }
         }
     }
+
+    /**
+     * ¿Quien tiene el celular en la mano puede callar la sirena? Si está reportado
+     * como robado y bloqueado, no: solo la corta el círculo o el fin del tiempo.
+     */
+    fun canSilence(): Boolean = coordinator.state.value.status != ShieldStatus.ALERTA_ROBO || !locked()
+
+    private fun locked(): Boolean =
+        (appContext.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
 
     /** La orden puede llegar (por SMS) con la app cerrada: levanta el Escudo. */
     private suspend fun ensureArmed() {
@@ -242,7 +258,7 @@ class ServiceLocator private constructor(context: Context) {
     }
 
     companion object {
-        private const val RING_SECONDS = 40
+        const val RING_SECONDS = 60
         private const val SMS_FALLBACK_AFTER_MS = 25_000L
         private const val SEEK_MS = 3 * 60_000L
         private const val PENDING_MS = 12 * 3_600_000L

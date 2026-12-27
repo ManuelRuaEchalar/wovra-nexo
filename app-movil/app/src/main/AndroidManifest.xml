@@ -130,8 +130,14 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Levanta el Escudo si la marca del celular lo cerró en segundo plano -->
+        <receiver
+            android:name=".service.Vigia"
+            android:exported="false" />
 
         <!-- SMS de la cascada: ubicación del círculo y órdenes para este equipo -->
         <receiver

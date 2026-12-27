@@ -158,12 +158,26 @@ class EscudoCoordinator(
         }
     }
 
-    /** Pide un punto fresco (o usa el último conocido) y lo procesa. */
+    /** Pide un punto fresco (o usa el último conocido, si es más nuevo que el de la ruta) y lo procesa. */
     private suspend fun captureOnce(interval: Long) {
-        val point: GeoPoint? = withTimeoutOrNull(interval.coerceAtMost(MAX_FIX_WAIT)) {
-            runCatching { tracker.stream(interval.coerceAtMost(MAX_FIX_WAIT)).first() }.getOrNull()
-        } ?: runCatching { tracker.lastKnown() }.getOrNull()
-        if (point != null) process(point)
+        val started = clock()
+        val inAlert = _state.value.status.isAlert
+        var best: GeoPoint? = null
+        var firstAt = 0L
+        withTimeoutOrNull(interval.coerceAtMost(MAX_FIX_WAIT)) {
+            runCatching {
+                tracker.stream(FIX_EVERY_MS).first { p ->
+                    // El sistema suele empezar entregando una posición guardada: no cuenta.
+                    if (p.capturedAt < started - MAX_FIX_AGE) return@first false
+                    if (firstAt == 0L) firstAt = clock()
+                    FixPolicy.better(best, p).let { best = it; FixPolicy.enough(it, inAlert, clock() - firstAt) }
+                }
+            }
+        }
+        val point = best ?: runCatching { tracker.lastKnown() }.getOrNull()
+        if (point != null && FixPolicy.isNew(point, _state.value.lastPoint, clock())) process(point)
+        // Sin posición nueva (un sótano, un edificio) igual avisa que sigue encendido.
+        else if (inAlert) announce()
     }
 
     private suspend fun process(point: GeoPoint) {
@@ -270,6 +284,8 @@ class EscudoCoordinator(
 
     private companion object {
         const val MAX_FIX_WAIT = 30_000L
+        const val FIX_EVERY_MS = 1_500L
+        const val MAX_FIX_AGE = 10_000L
         const val MAX_BACKLOG = 240
         const val RECENT_EVENTS_MS = 2 * 3_600_000L
     }

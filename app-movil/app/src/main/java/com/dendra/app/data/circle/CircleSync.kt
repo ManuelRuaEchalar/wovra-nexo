@@ -141,8 +141,9 @@ class CircleSync(
     suspend fun acceptCommand(command: RemoteCommand, fromId: String, at: Long) {
         val from = circle.byId(fromId) ?: return
         val now = clock()
-        if (at <= config.lastCommandAt || at < now - MAX_COMMAND_AGE || at > now + CLOCK_SKEW) return
-        config.lastCommandAt = at
+        // Por persona: el reloj atrasado de alguien no debe anular sus órdenes por las de otro.
+        if (at <= config.lastCommandAt(from.id) || at < now - MAX_COMMAND_AGE || at > now + CLOCK_SKEW) return
+        config.setLastCommandAt(from.id, at)
         onCommand?.invoke(command, from)
     }
 
@@ -284,8 +285,10 @@ class CircleSync(
             BleCodec.STATUS_LOST -> ShieldStatus.ALERTA_PERDIDA
             else -> ShieldStatus.ARMADO
         }
-        applyStatus(member, status, null, null, sighting.at, null, weak = true)
-        val where = BleCodec.locate(sighting, member.secret) ?: return
+        val where = BleCodec.locate(sighting, member.secret)
+        applyStatus(member, status, null, null, sighting.at, where?.batteryPct, weak = true)
+        // Una posición vieja no puede entrar en la ruta con la hora de ahora.
+        if (where == null || (where.old && _remote.value[member.id]?.points?.isNotEmpty() == true)) return
         addPoints(
             member.id,
             listOf(

@@ -100,6 +100,8 @@ private fun App(vm: EscudoViewModel, pendingTrack: String?, onTrackConsumed: () 
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    // Al volver de los ajustes puede haber un permiso nuevo: el aviso y el escaneo arrancan ya.
+    LaunchedEffect(refresco) { vm.refreshRadio() }
 
     LaunchedEffect(Unit) { vm.messages.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() } }
     LaunchedEffect(pendingTrack, onboarded) {
@@ -148,7 +150,7 @@ private fun App(vm: EscudoViewModel, pendingTrack: String?, onTrackConsumed: () 
                 Box(Modifier.weight(1f)) {
                     when (pestana) {
                         Pestana.ESCUDO -> EscudoScreen(
-                            vm,
+                            vm, refresco,
                             onReport = { abrir(Pantalla.Reportar(null)) },
                             onGuardian = { abrir(Pantalla.Guardian) },
                             onRegistro = { abrir(Pantalla.Registro(null)) },

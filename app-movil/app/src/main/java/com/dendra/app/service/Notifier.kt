@@ -108,7 +108,7 @@ class Notifier(context: Context) {
     )
 
     /** El equipo está sonando por orden del círculo. */
-    fun ringing(by: String) {
+    fun ringing(by: String, canSilence: Boolean) {
         val stop = PendingIntent.getBroadcast(
             app, 3, Intent(app, ActionReceiver::class.java).setAction(ActionReceiver.ACTION_STOP_RING), FLAGS
         )
@@ -118,7 +118,7 @@ class Notifier(context: Context) {
             ID_RING,
             NotificationCompat.Builder(app, CH_ALERT)
                 .setContentTitle("${by.replaceFirstChar { it.uppercase() }} está haciendo sonar este celular")
-                .setContentText("Toca para silenciar.")
+                .setContentText(if (canSilence) "Toca para silenciar." else "Este celular está reportado como robado.")
                 .setSmallIcon(R.drawable.ic_shield)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -126,7 +126,8 @@ class Notifier(context: Context) {
                 .setContentIntent(stop)
                 .setDeleteIntent(stop)
                 .setFullScreenIntent(blanca, true)
-                .setAutoCancel(true)
+                .setOngoing(!canSilence)
+                .setAutoCancel(canSilence)
                 .build()
         )
     }

@@ -77,9 +77,9 @@ class EscudoConfig(context: Context) {
         set(value) = prefs.edit().putLong(KEY_INBOX, value).apply()
 
     /** Marca de la última orden aplicada: evita repetir órdenes viejas. */
-    var lastCommandAt: Long
-        get() = prefs.getLong(KEY_CMD, 0)
-        set(value) = prefs.edit().putLong(KEY_CMD, value).apply()
+    fun lastCommandAt(fromId: String): Long = prefs.getLong("last_command_at_$fromId", prefs.getLong(KEY_CMD, 0))
+
+    fun setLastCommandAt(fromId: String, at: Long) = prefs.edit().putLong("last_command_at_$fromId", at).apply()
 
     fun myCard(): String = Card.encode(userName.ifBlank { "Sin nombre" }, deviceId, secret, phone)
 

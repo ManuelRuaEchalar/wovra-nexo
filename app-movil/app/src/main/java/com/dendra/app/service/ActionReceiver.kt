@@ -30,7 +30,7 @@ class ActionReceiver : BroadcastReceiver() {
                 Alarm.stop(context)
                 member?.let(locator.notifier::cancelGuardian)
             }
-            ACTION_STOP_RING -> {
+            ACTION_STOP_RING -> if (locator.canSilence()) {
                 Alarm.stop(context)
                 locator.notifier.cancelRing()
             }
