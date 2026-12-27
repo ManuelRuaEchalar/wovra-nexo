@@ -45,7 +45,7 @@ class GuardianWatch(
                 smoothed[member.id] = rssi
                 val wasNear = _presence.value[member.id]?.near == true
                 _presence.update {
-                    it + (member.id to Presence(true, ProximityEstimator.metersFor(rssi), sighting.at))
+                    it + (member.id to Presence(true, ProximityEstimator.metersFor(rssi, ProximityEstimator.atOneMeter(sighting.txPower)), sighting.at))
                 }
                 if (!wasNear) {
                     if (member.iWatch) onWatchedBack(member)

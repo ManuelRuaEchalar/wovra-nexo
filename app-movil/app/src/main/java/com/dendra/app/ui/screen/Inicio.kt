@@ -313,6 +313,14 @@ private fun PermisosPaso(refresco: Int, onBack: () -> Unit, onNext: () -> Unit) 
                 "Sin ahorro de batería", "Algunas marcas cierran apps en segundo plano.",
                 Iconos.Bateria, Permisos.sinAhorroBateria(context)
             ) { Permisos.pedirSinAhorro(context) },
+            if (!Permisos.esXiaomi) null else Permiso(
+                "Autoinicio", "Xiaomi: deja que el Escudo vuelva solo al reiniciar.",
+                Iconos.Celular, Permisos.autoinicio(context) == true
+            ) { Permisos.abrirAutoinicio(context) },
+            if (!Permisos.esXiaomi) null else Permiso(
+                "Pantallas sobre el bloqueo", "Xiaomi: activa \"Mostrar en pantalla de bloqueo\" y \"Abrir ventanas en segundo plano\".",
+                Iconos.Candado, Permisos.pantallasMiui(context) == true
+            ) { Permisos.abrirPermisosMiui(context) },
             Permiso(
                 "Apagado falso", "Accesibilidad: detecta el menú de apagado con el celular bloqueado.",
                 Iconos.Apagado, Permisos.apagadoFalso(context)

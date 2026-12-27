@@ -68,5 +68,6 @@ private fun android.location.Location.toGeoPoint(): GeoPoint = GeoPoint(
     },
     speedMps = if (hasSpeed()) speed else null,
     bearingDeg = if (hasBearing()) bearing else null,
-    capturedAt = System.currentTimeMillis()
+    // La hora en que se midió, no la de ahora: una posición guardada puede ser de hace horas.
+    capturedAt = time.takeIf { it > 0 }?.coerceAtMost(System.currentTimeMillis()) ?: System.currentTimeMillis()
 )

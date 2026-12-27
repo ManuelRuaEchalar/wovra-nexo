@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -357,16 +361,28 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
         vm.startSeeking(memberId)
         onDispose { vm.stopSeeking() }
     }
+    // La brújula solo funciona con la pantalla encendida.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
     val heading by vm.heading.collectAsStateWithLifecycle()
     val sweep by vm.sweep.collectAsStateWithLifecycle()
+    val guide by vm.guide.collectAsStateWithLifecycle()
+    val encendido by vm.bluetoothOn.collectAsStateWithLifecycle()
+    var sonandoHasta by remember { mutableLongStateOf(0L) }
+    val now = ahora(1_000)
     val band = reading?.band ?: ProximityBand.SIN_SENAL
+    val porMapa = reading == null && guide?.byMap == true
     val color = when (band) {
         ProximityBand.MUY_CERCA, ProximityBand.CERCA -> Ambar
-        ProximityBand.SIN_SENAL -> TextoNoche
+        ProximityBand.SIN_SENAL -> if (porMapa) Destello else TextoNoche
         else -> Aurora
     }
-    val rumbo = heading
-    val barrido = sweep
+    val rumbo = heading?.degrees
+    val destino = guide?.bearing
+    val brujulaMala = (heading?.errorDeg ?: 0f) > COMPASS_BAD_DEG
 
     Column(Modifier.fillMaxSize().background(Noche).padding(horizontal = 24.dp).padding(top = 12.dp, bottom = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -380,8 +396,8 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
             Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (rumbo != null && reading != null) {
-                Radar(Modifier.size(236.dp), rumbo, barrido, color)
+            if (rumbo != null && (reading != null || destino != null)) {
+                Radar(Modifier.size(236.dp), rumbo, sweep, destino, guide?.spreadDeg ?: 180f, color)
             } else {
                 Halo(
                     Modifier.fillMaxWidth().height(220.dp), color = color, centro = color, fondo = Noche,
@@ -389,35 +405,38 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(20.dp))
-            Text(
-                reading?.let { "≈ ${Format.meters(it.estimatedMeters)}" } ?: "—",
-                style = Tipo.Cifra, color = Color.White
-            )
+            Text(guide?.let { "≈ ${Format.meters(it.meters)}" } ?: "—", style = Tipo.Cifra, color = Color.White)
             Text(
                 when (band) {
                     ProximityBand.MUY_CERCA -> "¡Está aquí!"
                     ProximityBand.CERCA -> "Muy cerca"
                     ProximityBand.MEDIO -> "Vas bien"
                     ProximityBand.LEJOS -> "Señal débil"
-                    ProximityBand.SIN_SENAL -> "Sin señal todavía"
+                    ProximityBand.SIN_SENAL -> when {
+                        !porMapa -> "Sin señal todavía"
+                        guide?.inArea == true -> "Estás en la zona"
+                        else -> "Hacia el último punto"
+                    }
                 },
                 fontFamily = Sora, fontWeight = FontWeight(300), fontSize = 26.sp, color = color
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 when {
-                    !vm.bluetoothReady() -> "Enciende el Bluetooth y concede el permiso para buscar."
-                    reading == null -> "Camina por la zona que marca el mapa. La señal aparece a unos 20–30 m, si ese celular tiene el Escudo activo."
+                    !encendido || !vm.bluetoothReady() -> "Enciende el Bluetooth y concede el permiso para buscar de cerca."
+                    brujulaMala && destino != null -> "La brújula está imprecisa: mueve el celular en forma de 8 y aléjalo de metales o imanes."
+                    porMapa && guide?.inArea == true ->
+                        "Camina despacio por aquí: la señal Bluetooth aparece a unos 20–30 m, y más cerca si hay paredes de por medio."
+                    porMapa -> "Es la ubicación que mandó ${Format.ago(guide?.seenAt ?: now, now)}. Al acercarte, la señal Bluetooth toma el relevo."
+                    reading == null -> "Camina por la zona donde pueda estar. La señal aparece a unos 20–30 m, si ese celular tiene el Escudo activo."
                     band == ProximityBand.MUY_CERCA -> "Hazlo sonar: debería estar al alcance de la mano."
-                    rumbo != null && barrido?.bearing != null -> "Sigue la flecha unos pasos y vuelve a girar para afinar."
-                    rumbo != null -> "Gira despacio una vuelta completa, con el celular frente al pecho, para saber hacia dónde ir."
-                    reading?.trend == ProximityTrend.ACERCANDOSE -> "Te estás acercando"
-                    reading?.trend == ProximityTrend.ALEJANDOSE -> "Te estás alejando"
+                    destino != null -> "Camina hacia la flecha, con el celular frente al pecho. Se corrige con cada paso."
+                    rumbo != null -> "Gira despacio una vuelta completa, con el celular frente al pecho, o camina unos pasos para saber hacia dónde ir."
                     else -> "Sigue moviéndote despacio"
                 },
                 style = Tipo.Cuerpo, color = TextoNoche, textAlign = TextAlign.Center
             )
-            if (reading != null && rumbo != null) {
+            if (reading != null) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     when (reading?.trend) {
@@ -429,17 +448,33 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
                 )
             }
         }
-        BotonDestello("Hacer sonar ese celular", alto = 56.dp) { vm.command(member, RemoteCommand.SONAR) }
+        if (now < sonandoHasta) {
+            BotonDestello("Silenciar ese celular", alto = 56.dp) {
+                sonandoHasta = 0
+                vm.command(member, RemoteCommand.SILENCIAR)
+            }
+        } else {
+            BotonDestello("Hacer sonar ese celular", alto = 56.dp) {
+                sonandoHasta = System.currentTimeMillis() + RING_MS
+                vm.command(member, RemoteCommand.SONAR)
+            }
+        }
     }
 }
+
+/** Margen de la brújula a partir del cual la flecha engaña más de lo que ayuda. */
+private const val COMPASS_BAD_DEG = 30f
+private const val RING_MS = 60_000L
 
 /**
  * Brújula de señal: el anillo muestra, para cada dirección ya barrida, qué tan
  * fuerte llegó la señal (arriba = hacia donde miras ahora). Cuando hay
- * contraste suficiente aparece la flecha hacia la dirección más fuerte.
+ * certeza suficiente aparece la flecha, con un abanico tan ancho como su margen.
  */
 @Composable
-private fun Radar(modifier: Modifier, rumbo: Float, barrido: DirectionFinder.Sweep?, color: Color) {
+private fun Radar(
+    modifier: Modifier, rumbo: Float, barrido: DirectionFinder.Sweep?, destino: Float?, margen: Float, color: Color
+) {
     Canvas(modifier) {
         val centro = Offset(size.width / 2, size.height / 2)
         val radio = size.minDimension / 2 - 10.dp.toPx()
@@ -462,8 +497,12 @@ private fun Radar(modifier: Modifier, rumbo: Float, barrido: DirectionFinder.Swe
             Color.White.copy(alpha = 0.7f), Offset(centro.x, centro.y - radio - 9.dp.toPx()),
             Offset(centro.x, centro.y - radio + 9.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round
         )
-        val destino = barrido?.bearing
         if (destino != null) {
+            val abanico = margen.coerceIn(6f, 80f)
+            drawArc(
+                color = color.copy(alpha = 0.14f), startAngle = destino - rumbo - 90f - abanico, sweepAngle = abanico * 2,
+                useCenter = true, topLeft = Offset(centro.x - radio, centro.y - radio), size = Size(radio * 2, radio * 2)
+            )
             rotate(destino - rumbo, centro) {
                 val punta = Offset(centro.x, centro.y - radio + 26.dp.toPx())
                 drawLine(color, centro, punta, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)

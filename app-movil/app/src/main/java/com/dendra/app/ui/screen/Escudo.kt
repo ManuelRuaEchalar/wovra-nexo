@@ -46,6 +46,7 @@ import com.dendra.app.ui.component.BotonAlerta
 import com.dendra.app.ui.component.BotonDestello
 import com.dendra.app.ui.component.BotonPrincipal
 import com.dendra.app.ui.component.Chip
+import com.dendra.app.ui.component.FaltaParaRastrear
 import com.dendra.app.ui.component.FilaDato
 import com.dendra.app.ui.component.Halo
 import com.dendra.app.ui.component.Iconos
@@ -89,6 +90,7 @@ fun ahora(cadaMs: Long = 5_000): Long {
 @Composable
 fun EscudoScreen(
     vm: EscudoViewModel,
+    refresco: Int,
     onReport: () -> Unit,
     onGuardian: () -> Unit,
     onRegistro: () -> Unit,
@@ -182,6 +184,11 @@ fun EscudoScreen(
                     onClick = onRegistro
                 )
             }
+        }
+
+        if (activo) {
+            val bluetooth by vm.bluetoothOn.collectAsStateWithLifecycle()
+            FaltaParaRastrear(refresco, bluetooth)
         }
 
         BotonAlerta("Reportar un celular", onClick = onReport)

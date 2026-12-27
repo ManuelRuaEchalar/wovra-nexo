@@ -20,7 +20,7 @@ import kotlin.math.pow
  */
 class ProximityEstimator(
     /** RSSI esperado a 1 metro (calibración típica de un teléfono). */
-    private val rssiAtOneMeter: Int = -59,
+    private val rssiAtOneMeter: Int = DEFAULT_AT_ONE_METER,
     /** Exponente de pérdida de trayectoria (2 = espacio libre, 2.7-3 interiores). */
     private val pathLossExponent: Double = 2.5,
     /** Peso del suavizado exponencial (0-1); menor = más suave. */
@@ -37,7 +37,7 @@ class ProximityEstimator(
         smoothedRssi = null
     }
 
-    fun onRssi(rssiDbm: Int, now: Long): ProximityReading {
+    fun onRssi(rssiDbm: Int, now: Long, atOneMeter: Int = rssiAtOneMeter): ProximityReading {
         window.addLast(now to rssiDbm)
         while (window.size > 1 && now - window.first().first > WINDOW_MS) window.removeFirst()
         val sorted = window.map { it.second }.sorted()
@@ -53,7 +53,7 @@ class ProximityEstimator(
 
         return ProximityReading(
             rssiDbm = smoothed.toInt(),
-            estimatedMeters = metersFor(smoothed, rssiAtOneMeter, pathLossExponent),
+            estimatedMeters = metersFor(smoothed, atOneMeter, pathLossExponent),
             band = bandFor(smoothed),
             trend = trendFor(before, smoothed),
             capturedAt = now
@@ -80,6 +80,16 @@ class ProximityEstimator(
     companion object {
         private const val WINDOW_MS = 1_500L
         private const val TREND_MS = 2_500L
+
+        private const val DEFAULT_AT_ONE_METER = -59
+
+        /**
+         * Señal esperada a 1 m según la potencia con la que salió el aviso. Un celular
+         * a potencia máxima (~1 dBm) se oye a unos -59 dBm; a potencia media, unos 8 dB
+         * menos: sin corregirlo, parecería al doble de distancia.
+         */
+        fun atOneMeter(txPower: Int?): Int =
+            txPower?.let { (it - 60).coerceIn(-80, -45) } ?: DEFAULT_AT_ONE_METER
 
         /** Modelo log-distance: d = 10 ^ ((RSSI@1m - RSSI) / (10 * n)). */
         fun metersFor(rssi: Double, rssiAtOneMeter: Int = -59, pathLossExponent: Double = 2.5): Double {

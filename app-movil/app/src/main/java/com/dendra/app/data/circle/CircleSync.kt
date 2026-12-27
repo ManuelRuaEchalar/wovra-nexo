@@ -290,8 +290,10 @@ class CircleSync(
             BleCodec.STATUS_LOST -> ShieldStatus.ALERTA_PERDIDA
             else -> ShieldStatus.ARMADO
         }
-        applyStatus(member, status, null, null, sighting.at, null, weak = true)
-        val where = BleCodec.locate(sighting, member.secret) ?: return
+        val where = BleCodec.locate(sighting, member.secret)
+        applyStatus(member, status, null, null, sighting.at, where?.batteryPct, weak = true)
+        // Una posición vieja no puede entrar en la ruta con la hora de ahora.
+        if (where == null || (where.old && _remote.value[member.id]?.points?.isNotEmpty() == true)) return
         addPoints(
             member.id,
             listOf(
@@ -381,7 +383,8 @@ class CircleSync(
         private const val KEEP_BEFORE_ALERT = 2 * 3_600_000L
         private const val SIGHTING_EVERY_MS = 8_000L
         private val WEB_COMMANDS = setOf(
-            RemoteCommand.ROBO, RemoteCommand.PERDIDA, RemoteCommand.RECUPERADO, RemoteCommand.SONAR, RemoteCommand.BUSCAR
+            RemoteCommand.ROBO, RemoteCommand.PERDIDA, RemoteCommand.RECUPERADO, RemoteCommand.SONAR, RemoteCommand.BUSCAR,
+            RemoteCommand.SILENCIAR
         )
         private const val FLUSH_EVERY_MS = 30_000L
         /** Un aviso reenviado que llega más tarde que esto se marca "entregado tarde". */

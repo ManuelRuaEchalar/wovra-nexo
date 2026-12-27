@@ -27,7 +27,9 @@ enum class RemoteCommand(val code: String) {
     GUARDIAN_ON("GON"),
     GUARDIAN_OFF("GOFF"),
     /** Quien busca de cerca pide que el aviso Bluetooth salga a máxima potencia y cadencia. */
-    BUSCAR("SEEK");
+    BUSCAR("SEEK"),
+    /** Corta "hacer sonar". Va al final: por Bluetooth viaja la posición en esta lista. */
+    SILENCIAR("HUSH");
 
     companion object {
         fun fromCode(code: String) = entries.firstOrNull { it.code == code }

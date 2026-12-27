@@ -1,6 +1,8 @@
 package com.dendra.app
 
+import com.dendra.app.data.alarm.Siren
 import com.dendra.app.data.ble.BleCodec
+import com.dendra.app.data.ble.ScanPace
 import com.dendra.app.domain.model.ProximityTrend
 import com.dendra.app.domain.model.RemoteCommand
 import com.dendra.app.domain.model.ShieldStatus
@@ -43,6 +45,51 @@ class EscudoLogicTest {
         assertNull(BleCodec.readOrder(ByteArray(5), secret))
     }
 
+    @Test
+    fun `las ordenes conservan su posicion porque asi viajan por bluetooth`() {
+        // Agregar una orden en el medio haría que las versiones anteriores ejecuten otra.
+        assertEquals(
+            listOf("ROBO", "PERD", "OK", "RING", "GON", "GOFF", "SEEK", "HUSH"), RemoteCommand.entries.map { it.code }
+        )
+    }
+
+    @Test
+    fun `el aviso distingue la ubicacion actual de la ultima conocida`() {
+        for (old in listOf(false, true)) {
+            val raw = BleCodec.build("a1b2c3d4", secret, BleCodec.STATUS_STOLEN, 77, -19.0478, -65.2596, 83, oldFix = old)
+            val where = BleCodec.locate(BleCodec.parse(raw, -70, 0, txPower = 1)!!, secret)!!
+            assertEquals(-19.0478, where.latitude, 1e-5)
+            assertEquals(83, where.batteryPct)
+            assertEquals(old, where.old)
+        }
+    }
+
+    @Test
+    fun `no inicia mas escaneos de los que android tolera`() {
+        val pace = ScanPace()
+        val started = (0 until 60).count { pace.waitBefore(it * 500L) == 0L }   // 30 s abriendo y cerrando
+        assertEquals(4, started)
+        val wait = pace.waitBefore(30_000)
+        assertTrue(wait in 1..31_000)
+        assertEquals(0L, pace.waitBefore(30_000 + wait))
+    }
+
+    // --- Sirena ------------------------------------------------------------------
+
+    @Test
+    fun `la sirena concentra su energia donde el oido es mas sensible`() {
+        val wave = Siren.loop()
+        assertTrue(wave.size in Siren.RATE..Siren.RATE * 4)
+        assertTrue(wave.maxOf { abs(it.toInt()) } > 31_000)
+        // Volumen medio alto: un tono puro da 0,71 del máximo; el tono de alarma común, mucho menos.
+        val sweep = wave.take((0.3 * Siren.RATE).toInt()).map { it / 32_768.0 }
+        assertTrue(kotlin.math.sqrt(sweep.sumOf { it * it } / sweep.size) > 0.75)
+        // Cruces por cero: la frecuencia sube de ~1,8 a ~4 kHz.
+        fun hz(part: List<Double>) = part.zipWithNext().count { (a, b) -> (a < 0) != (b < 0) } / 2.0 / (part.size.toDouble() / Siren.RATE)
+        assertEquals(1_900.0, hz(sweep.subList(200, 1_400)), 250.0)
+        assertEquals(3_900.0, hz(sweep.subList(sweep.size - 1_400, sweep.size - 200)), 250.0)
+    }
+
     // --- Cercanía ----------------------------------------------------------------
 
     @Test
@@ -66,6 +113,15 @@ class EscudoLogicTest {
         val near = ProximityEstimator.feedbackFor(-60).first
         assertTrue(far > near * 3)
         assertTrue(ProximityEstimator.feedbackFor(-48).second)
+    }
+
+    @Test
+    fun `la potencia declarada corrige la distancia`() {
+        // El mismo celular a la misma distancia, emitiendo a potencia máxima y a media.
+        val high = ProximityEstimator.metersFor(-71.0, ProximityEstimator.atOneMeter(1))
+        val medium = ProximityEstimator.metersFor(-79.0, ProximityEstimator.atOneMeter(-7))
+        assertEquals(high, medium, 0.1)
+        assertTrue(ProximityEstimator.metersFor(-79.0) > high * 1.8)   // sin corregir, casi el doble
     }
 
     // --- Dirección -----------------------------------------------------------------

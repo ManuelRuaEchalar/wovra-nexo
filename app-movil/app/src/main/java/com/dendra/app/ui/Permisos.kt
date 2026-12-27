@@ -2,7 +2,9 @@ package com.dendra.app.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AppOpsManager
 import android.app.KeyguardManager
+import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.location.LocationManagerCompat
 import com.dendra.app.data.shutdown.FakeShutdownService
 
 /** Consultas de permisos y accesos directos a los ajustes del sistema. */
@@ -44,6 +47,59 @@ object Permisos {
     fun sinAhorroBateria(context: Context): Boolean =
         (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
             .isIgnoringBatteryOptimizations(context.packageName)
+
+    /** ¿Está encendida la ubicación del sistema? Sin ella no hay GPS ni, en algunos equipos, escaneo Bluetooth. */
+    fun ubicacionEncendida(context: Context): Boolean = runCatching {
+        LocationManagerCompat.isLocationEnabled(
+            context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        )
+    }.getOrDefault(true)
+
+    fun abrirUbicacion(context: Context) = abrir(context, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+
+    fun encenderBluetooth(context: Context) {
+        if (!abrir(context, Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))) {
+            abrir(context, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
+    }
+
+    // --- Xiaomi (MIUI / HyperOS) ----------------------------------------------------
+    // Estas marcas suman permisos propios que Android no conoce. Sin ellos la app no
+    // vuelve tras reiniciar y las pantallas sobre el bloqueo no se abren.
+
+    val esXiaomi: Boolean =
+        Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco") || Build.BRAND.lowercase() in setOf("xiaomi", "redmi", "poco")
+
+    /** null = no se puede saber. */
+    fun autoinicio(context: Context): Boolean? = permisoMiui(context, 10008)
+
+    /** Mostrar pantallas sobre el bloqueo (10020) y abrirlas en segundo plano (10021). */
+    fun pantallasMiui(context: Context): Boolean? {
+        val bloqueo = permisoMiui(context, 10020) ?: return null
+        return bloqueo && permisoMiui(context, 10021) != false
+    }
+
+    private fun permisoMiui(context: Context, codigo: Int): Boolean? = runCatching {
+        val ops = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val consulta = AppOpsManager::class.java.getMethod(
+            "checkOpNoThrow", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, String::class.java
+        )
+        consulta.invoke(ops, codigo, android.os.Process.myUid(), context.packageName) as Int == AppOpsManager.MODE_ALLOWED
+    }.getOrNull()
+
+    fun abrirAutoinicio(context: Context) {
+        val directo = Intent().setClassName(
+            "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"
+        )
+        if (!abrir(context, directo)) abrirAjustesApp(context)
+    }
+
+    fun abrirPermisosMiui(context: Context) {
+        val directo = Intent("miui.intent.action.APP_PERM_EDITOR")
+            .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+            .putExtra("extra_pkgname", context.packageName)
+        if (!abrir(context, directo)) abrirAjustesApp(context)
+    }
 
     fun apagadoFalso(context: Context) = FakeShutdownService.isEnabled(context)
 

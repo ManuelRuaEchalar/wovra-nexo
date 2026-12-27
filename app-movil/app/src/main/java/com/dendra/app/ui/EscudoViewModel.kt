@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dendra.app.data.ble.TagLink
+import com.dendra.app.data.finder.Heading
 import com.dendra.app.data.circle.Card
 import com.dendra.app.data.shutdown.FakeShutdownService
 import com.dendra.app.data.shutdown.SignalBus
@@ -20,7 +21,9 @@ import com.dendra.app.domain.model.RemoteState
 import com.dendra.app.domain.model.ShieldState
 import com.dendra.app.domain.model.SystemSignal
 import com.dendra.app.domain.service.DirectionFinder
+import com.dendra.app.domain.service.Geo
 import com.dendra.app.domain.service.ProximityEstimator
+import com.dendra.app.domain.service.SignalLocator
 import com.dendra.app.service.EscudoService
 import com.dendra.app.service.ServiceLocator
 import kotlinx.coroutines.Job
@@ -268,30 +271,81 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
 
     private var seekJob: Job? = null
 
-    private val _heading = MutableStateFlow<Float?>(null)
-    /** Rumbo hacia el que mira quien busca (grados; null = sin brújula). */
-    val heading: StateFlow<Float?> = _heading.asStateFlow()
+    private val _heading = MutableStateFlow<Heading?>(null)
+    /** Hacia dónde mira quien busca (null = sin brújula). */
+    val heading: StateFlow<Heading?> = _heading.asStateFlow()
 
     private val _sweep = MutableStateFlow<DirectionFinder.Sweep?>(null)
     /** Fuerza de la señal por dirección, mientras se gira buscando. */
     val sweep: StateFlow<DirectionFinder.Sweep?> = _sweep.asStateFlow()
+
+    /**
+     * Hacia dónde caminar.
+     *
+     * @param bearing rumbo desde el norte, o null si aún no se sabe.
+     * @param spreadDeg margen del rumbo hacia cada lado.
+     * @param byMap true = no hay señal Bluetooth y se guía hacia la última ubicación conocida.
+     * @param inArea ya se llegó al círculo de error de esa ubicación.
+     */
+    class Guide(
+        val bearing: Float?, val spreadDeg: Float, val meters: Double,
+        val byMap: Boolean = false, val seenAt: Long = 0, val inArea: Boolean = false
+    )
+
+    private val _guide = MutableStateFlow<Guide?>(null)
+    val guide: StateFlow<Guide?> = _guide.asStateFlow()
 
     /** Empieza a medir qué tan cerca, y hacia dónde, está el celular de [memberId]. */
     fun startSeeking(memberId: String) {
         stopSeeking()
         val estimator = ProximityEstimator()
         val finder = DirectionFinder()
+        val signalLocator = SignalLocator()
+        locator.ble.refresh()
         locator.ble.setBoost(true)
         seekJob = viewModelScope.launch {
             var lastAt = 0L
-            launch { locator.compass.headings().collect { _heading.value = it } }
+            var here: GeoPoint? = shield.value.lastPoint
+
+            // Lejos del alcance Bluetooth: flecha y metros hacia la última ubicación recibida.
+            fun guideByMap() {
+                val target = remote.value[memberId]?.last?.point
+                val from = here
+                if (_proximity.value != null || target == null || from == null) return
+                val meters = Geo.meters(from, target)
+                val margin = (from.accuracyMeters + target.accuracyMeters).coerceIn(15f, 150f)
+                _guide.value = Guide(
+                    bearing = Geo.bearing(from, target).takeIf { meters > margin },
+                    spreadDeg = Math.toDegrees(kotlin.math.atan2(margin.toDouble(), meters)).toFloat(),
+                    meters = meters, byMap = true, seenAt = target.capturedAt, inArea = meters <= margin
+                )
+            }
+
+            launch { locator.compass.headings { here }.collect { _heading.value = it } }
+            launch { locator.compass.steps().collect { _heading.value?.let { signalLocator.onStep(it.degrees) } } }
+            if (Permisos.ubicacion(getApplication())) launch {
+                runCatching {
+                    locator.tracker.stream(OWN_FIX_MS).collect {
+                        here = it
+                        guideByMap()
+                    }
+                }
+            }
+            launch { remote.collect { guideByMap() } }
             launch {
                 locator.ble.sightings.collect { sighting ->
                     if (sighting.deviceId != memberId) return@collect
-                    val reading = estimator.onRssi(sighting.rssi, sighting.at)
+                    val atOneMeter = ProximityEstimator.atOneMeter(sighting.txPower)
+                    val reading = estimator.onRssi(sighting.rssi, sighting.at, atOneMeter)
                     lastAt = sighting.at
                     _proximity.value = reading
-                    _heading.value?.let { _sweep.value = finder.onReading(it, sighting.rssi, sighting.at) }
+                    val facing = _heading.value?.degrees
+                    if (facing != null) _sweep.value = finder.onReading(facing, sighting.rssi, sighting.at)
+                    val fix = signalLocator.onSignal(sighting.rssi, facing, atOneMeter, sighting.at)
+                    _guide.value = Guide(
+                        bearing = fix?.bearing, spreadDeg = fix?.spreadDeg ?: 180f,
+                        meters = fix?.meters ?: reading.estimatedMeters
+                    )
                     val (interval, solid) = ProximityEstimator.feedbackFor(reading.rssiDbm)
                     locator.feedback.pulse(interval, solid)
                 }
@@ -309,9 +363,12 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
                 if (_proximity.value != null && System.currentTimeMillis() - lastAt > SIGNAL_LOST_MS) {
                     _proximity.value = null
                     _sweep.value = null
+                    _guide.value = null
                     estimator.reset()
                     finder.reset()
+                    signalLocator.reset()
                     locator.feedback.stop()
+                    guideByMap()
                 }
             }
         }
@@ -324,10 +381,16 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
         locator.feedback.stop()
         _proximity.value = null
         _sweep.value = null
+        _guide.value = null
         _heading.value = null
     }
 
+    val bluetoothOn: StateFlow<Boolean> = locator.ble.on
+
     fun bluetoothReady(): Boolean = locator.ble.canScan()
+
+    /** Vuelve a montar aviso y escaneo tras conceder permisos o volver a la app. */
+    fun refreshRadio() = locator.ble.refresh()
 
     override fun onCleared() {
         stopSeeking()
@@ -338,6 +401,7 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
         const val SIGNAL_LOST_MS = 7_000L
         const val SEEK_RENEW_MS = 150_000L
         const val SEEK_RETRY_MS = 5_000L
+        const val OWN_FIX_MS = 2_000L
     }
 }
 

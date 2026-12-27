@@ -65,7 +65,11 @@ class EscudoService : Service() {
             started = true
             running = true
             wire()
+        } else {
+            // Pudo cambiar un permiso o el Bluetooth desde la última vez.
+            locator.ble.refresh()
         }
+        Vigia.schedule(this)
         if (intent?.getBooleanExtra(EXTRA_BOOT, false) == true) {
             locator.coordinator.note("El equipo se encendió", "El Escudo retomó el registro")
         }
@@ -187,7 +191,8 @@ class EscudoService : Service() {
             counter = bleCounter,
             latitude = state.lastPoint?.latitude,
             longitude = state.lastPoint?.longitude,
-            batteryPct = locator.battery.levelPct()
+            batteryPct = locator.battery.levelPct(),
+            oldFix = state.lastPoint?.let { System.currentTimeMillis() - it.capturedAt > OLD_FIX_MS } == true
         )
         locator.ble.advertise(payload, urgent = state.status.isAlert || sought)
     }
@@ -275,7 +280,9 @@ class EscudoService : Service() {
         (getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
 
     private fun enterForeground(): Boolean = runCatching {
-        val notification = locator.notifier.service(ShieldStatus.ARMADO)
+        // Al volver a llamarse en plena alerta, la notificación no puede decir "todo normal".
+        val status = locator.coordinator.state.value.status.takeIf { it != ShieldStatus.INACTIVO } ?: ShieldStatus.ARMADO
+        val notification = locator.notifier.service(status)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(Notifier.ID_SERVICE, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } else {
@@ -294,10 +301,17 @@ class EscudoService : Service() {
         locator.ble.setLevel(BleHub.ScanLevel.OFF)
         locator.ble.stopServer()
         locator.tag.disconnect()
+        Vigia.cancel(this)
         hideLostScreen()
         locator.notifier.cancelLostScreen()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /** Al deslizar la app fuera de recientes, algunas marcas matan también el servicio. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (locator.config.shieldEnabled) Vigia.schedule(this, Vigia.SOON_MS)
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -313,6 +327,8 @@ class EscudoService : Service() {
         private const val EXTRA_BOOT = "boot"
         private const val GUARDIAN_BEEP_SECONDS = 20
         private const val EVALUATE_MS = 15_000L
+        /** Más vieja que esto, la ubicación del aviso Bluetooth se marca como "última conocida". */
+        private const val OLD_FIX_MS = 20 * 60_000L
         private const val DEFAULT_REVEAL_MIN = 10
 
         @Volatile

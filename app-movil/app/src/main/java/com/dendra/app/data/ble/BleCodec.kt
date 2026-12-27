@@ -12,12 +12,17 @@ class Sighting(
     val counter: Int,
     val raw: ByteArray,
     val rssi: Int,
-    val at: Long
+    val at: Long,
+    /** Potencia con la que salió el aviso (dBm), si el emisor la declara. */
+    val txPower: Int? = null,
+    /** Llegó por el modo de largo alcance (LE Coded). */
+    val farMode: Boolean = false
 ) {
     val inAlert get() = status != BleCodec.STATUS_ARMED
 }
 
-class BleLocation(val latitude: Double, val longitude: Double, val batteryPct: Int)
+/** @param old el equipo no logra ubicarse hace rato: es su última posición conocida, no la actual. */
+class BleLocation(val latitude: Double, val longitude: Double, val batteryPct: Int, val old: Boolean)
 
 /**
  * Formato del aviso Bluetooth (BLE advertising). Un aviso admite ~24 bytes
@@ -38,6 +43,7 @@ object BleCodec {
     const val STATUS_STOLEN = 1
     const val STATUS_LOST = 2
     private const val SIZE = 18
+    private const val OLD_FIX = 0x80
 
     fun build(
         deviceId: String,
@@ -46,14 +52,16 @@ object BleCodec {
         counter: Int,
         latitude: Double?,
         longitude: Double?,
-        batteryPct: Int
+        batteryPct: Int,
+        oldFix: Boolean = false
     ): ByteArray {
         val buf = ByteBuffer.allocate(SIZE)
         buf.put(MAGIC).put(status.toByte()).put(Crypto.unhex(deviceId)).putShort(counter.toShort())
         val plain = ByteBuffer.allocate(9)
         if (latitude != null && longitude != null && status != STATUS_ARMED) {
             plain.putInt((latitude * 1_000_000).toInt()).putInt((longitude * 1_000_000).toInt())
-            plain.put(batteryPct.coerceIn(0, 100).toByte())
+            // La batería usa 7 bits; el octavo marca una ubicación vieja.
+            plain.put((batteryPct.coerceIn(0, 100) or (if (oldFix) OLD_FIX else 0)).toByte())
         } else {
             plain.putInt(NO_FIX).putInt(NO_FIX).put(batteryPct.coerceIn(0, 100).toByte())
         }
@@ -64,7 +72,7 @@ object BleCodec {
         return buf.array()
     }
 
-    fun parse(data: ByteArray?, rssi: Int, at: Long): Sighting? {
+    fun parse(data: ByteArray?, rssi: Int, at: Long, txPower: Int? = null, farMode: Boolean = false): Sighting? {
         if (data == null || data.size < SIZE || data[0] != MAGIC) return null
         return Sighting(
             deviceId = Crypto.hex(data.copyOfRange(2, 6)),
@@ -72,7 +80,9 @@ object BleCodec {
             counter = ByteBuffer.wrap(data, 6, 2).short.toInt() and 0xFFFF,
             raw = data.copyOf(SIZE),
             rssi = rssi,
-            at = at
+            at = at,
+            txPower = txPower,
+            farMode = farMode
         )
     }
 
@@ -85,7 +95,8 @@ object BleCodec {
         val lat = buf.int
         val lng = buf.int
         if (lat == NO_FIX) return null
-        return BleLocation(lat / 1_000_000.0, lng / 1_000_000.0, buf.get().toInt())
+        val last = buf.get().toInt() and 0xFF
+        return BleLocation(lat / 1_000_000.0, lng / 1_000_000.0, last and 0x7F, old = last and OLD_FIX != 0)
     }
 
     /**
