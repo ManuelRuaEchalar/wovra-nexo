@@ -23,9 +23,7 @@ diseño **Halo + Nocturno**.
 | Guardián: llavero Bluetooth tipo iTag | Programado, **sin probar con un llavero real** |
 | Apagado falso | Funciona con el permiso de accesibilidad (ver notas) |
 | Modo encontrado (pantalla sobre el bloqueo) | Funciona |
-| Panel web: seguir y controlar el celular desde cualquier navegador, sin círculo (la cuenta se crea en el inicio de la app; cifrada en el teléfono) | Funciona (probado con el emulador y el `backend/`) |
 | Fotos con la cámara frontal, desbloqueo fallido | No incluido |
-| Reporte por web / número de servicio, mapa de flasheo | No incluido (rol Servidor) |
 
 ## Cómo funciona de verdad
 
@@ -34,8 +32,9 @@ diseño **Halo + Nocturno**.
   los tuyos y quedan vinculados en ambos sentidos. Con el secreto de alguien
   puedes leer la ubicación de su celular *cuando está reportado* y darle
   órdenes (reportar, hacer sonar, terminar la alerta).
-- **Internet.** No hay servidor propio todavía: los teléfonos se hablan por un
-  servidor de relevo con protocolo [ntfy](https://ntfy.sh) (por defecto
+- **Internet.** No hay servidor propio ni cuentas. Como las redes no dejan que dos
+  teléfonos se llamen directo por internet, los mensajes pasan por un relevo público
+  con protocolo [ntfy](https://ntfy.sh) (por defecto
   `https://ntfy.sh`, cambiable en Ajustes → Conexión). Todo viaja cifrado
   (AES-GCM) con el secreto del equipo; el relevo solo ve texto cifrado y guarda
   los mensajes ~12 h, así quien estuvo sin conexión recibe la ruta completa.
@@ -107,7 +106,7 @@ restringidos*.
 
 ## Probar (2 teléfonos con la app; llamémoslos A = protegido, B = amigo)
 
-**0. Preparación (en ambos).** Completa el inicio: nombre y número, cuenta del panel web (correo y contraseña), bloqueo de
+**0. Preparación (en ambos).** Completa el inicio: nombre y número, bloqueo de
 pantalla, permisos (ubicación "todo el tiempo", Bluetooth, SMS,
 notificaciones, sin ahorro de batería) y *Activar Escudo*. Ten encendidos
 Bluetooth y ubicación.
@@ -200,8 +199,8 @@ registro propio.
 - Tras reiniciar, Android no deja correr la app hasta el primer desbloqueo.
 - El identificador Bluetooth todavía no rota (la propuesta lo pide por
   privacidad).
-- El relevo público es para el prototipo; el servidor propio del equipo puede
-  reemplazarlo implementando los mismos dos endpoints.
+- El relevo público es ajeno: si se cae, quedan SMS y Bluetooth. Se puede apuntar a
+  otro servidor ntfy en Ajustes.
 
 ## Estructura
 
@@ -222,4 +221,4 @@ Paquete `com.dendra.app` · minSdk 26 (Android 8.0) · targetSdk 34 · Kotlin 1.
 ## Documentos
 
 - `docs/propuesta.md`: propuesta funcional completa.
-- `docs/lineas-de-diseno.html`: sistema de diseño Halo + Nocturno (también lo usa el frontend).
+- `docs/lineas-de-diseno.html`: sistema de diseño Halo + Nocturno.
