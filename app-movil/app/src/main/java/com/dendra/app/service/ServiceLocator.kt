@@ -13,7 +13,6 @@ import com.dendra.app.data.ble.TagLink
 import com.dendra.app.data.circle.CircleStore
 import com.dendra.app.data.circle.CircleSync
 import com.dendra.app.data.circle.ForwardQueue
-import com.dendra.app.data.rescue.RescueManager
 import com.dendra.app.data.comm.BleCommLink
 import com.dendra.app.data.comm.LocalCommLink
 import com.dendra.app.data.comm.RelayCommLink
@@ -21,7 +20,6 @@ import com.dendra.app.data.comm.SmsCommLink
 import com.dendra.app.data.finder.ToneFeedbackEmitter
 import com.dendra.app.data.location.FusedLocationTracker
 import com.dendra.app.data.net.RelayClient
-import com.dendra.app.data.net.ServerClient
 import com.dendra.app.data.shutdown.AndroidBatteryGauge
 import com.dendra.app.data.shutdown.AndroidSystemSignalSource
 import com.dendra.app.data.storage.EncryptedLocationLog
@@ -125,9 +123,6 @@ class ServiceLocator private constructor(context: Context) {
             (appContext.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
         }
     )
-
-    /** Cuenta de rescate para el panel web (seguir y controlar este celular desde un navegador). */
-    val rescue = RescueManager(config, ServerClient { config.serverUrl })
 
     init {
         sync.onCommand = ::execute
