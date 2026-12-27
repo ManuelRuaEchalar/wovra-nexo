@@ -11,7 +11,7 @@ build/
 local.properties
 captures/
 
-# Datos y secretos (claves de testnet, cuentas): nunca al repositorio
+# Datos y secretos: nunca al repositorio
 backend/datos/
 .env
 .env.*

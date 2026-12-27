@@ -58,7 +58,6 @@ fun AjustesScreen(vm: EscudoViewModel, refresco: Int, onGuardian: () -> Unit) {
     var nombre by rememberSaveable { mutableStateOf(vm.config.userName) }
     var numero by rememberSaveable { mutableStateOf(vm.config.phone ?: "") }
     var relevo by rememberSaveable { mutableStateOf(vm.config.relayUrl) }
-    var servidor by rememberSaveable { mutableStateOf(vm.config.serverUrl) }
     val accesibilidad = refresco.let { Permisos.apagadoFalso(context) }
     val sinAhorro = refresco.let { Permisos.sinAhorroBateria(context) }
 
@@ -144,10 +143,6 @@ fun AjustesScreen(vm: EscudoViewModel, refresco: Int, onGuardian: () -> Unit) {
             }
         }
 
-        Seccion("Panel web") {
-            PanelWeb(vm)
-        }
-
         Seccion("Privacidad") {
             Tarjeta(relleno = 16.dp) {
                 Vineta("Tu ubicación solo sale del teléfono cuando está reportado como robado o perdido.")
@@ -178,24 +173,16 @@ fun AjustesScreen(vm: EscudoViewModel, refresco: Int, onGuardian: () -> Unit) {
 
         Seccion("Conexión") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Campo("Servidor de relevo (internet)", relevo, { relevo = it.trim() }, ayuda = EscudoConfig.DEFAULT_RELAY, teclado = KeyboardType.Uri)
+                Campo("Relevo de mensajes (internet)", relevo, { relevo = it.trim() }, ayuda = EscudoConfig.DEFAULT_RELAY, teclado = KeyboardType.Uri)
                 Text(
-                    "Por aquí pasan los mensajes cifrados entre los teléfonos del círculo. Todos deben usar el mismo servidor.",
+                    "Por internet los teléfonos no pueden llamarse directo: este servicio público pasa los mensajes, siempre cifrados, y no necesita cuenta. Todos en tu círculo deben usar el mismo.",
                     style = Tipo.Nota
                 )
                 if (relevo != vm.config.relayUrl) {
-                    BotonSecundario("Guardar servidor") {
+                    BotonSecundario("Guardar relevo") {
                         vm.config.relayUrl = relevo
                         relevo = vm.config.relayUrl
-                        vm.say("Servidor guardado. Cierra y abre la app para aplicarlo.")
-                    }
-                }
-                Campo("Servidor de Dendra (panel web)", servidor, { servidor = it.trim() }, ayuda = EscudoConfig.DEFAULT_SERVER, teclado = KeyboardType.Uri)
-                if (servidor.trimEnd('/') != vm.config.serverUrl) {
-                    BotonSecundario("Guardar servidor del panel") {
-                        vm.config.serverUrl = servidor
-                        servidor = vm.config.serverUrl
-                        vm.say("Servidor del panel guardado.")
+                        vm.say("Relevo guardado. Cierra y abre la app para aplicarlo.")
                     }
                 }
             }
@@ -214,61 +201,4 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) {
 @Composable
 private fun Prueba(titulo: String, nota: String, onClick: () -> Unit) {
     FilaItem(titulo, nota, onClick = onClick) { Icon(Iconos.Chevron, null, tint = Texto2, modifier = Modifier.size(18.dp)) }
-}
-
-/**
- * Cuenta de rescate: con un correo y una contraseña, el dueño puede seguir y
- * controlar este celular desde cualquier navegador (sin necesitar a nadie del
- * círculo). La contraseña no sale del teléfono.
- */
-@Composable
-private fun PanelWeb(vm: EscudoViewModel) {
-    val correoGuardado by vm.rescueEmail.collectAsStateWithLifecycle()
-    val trabajando by vm.rescueWorking.collectAsStateWithLifecycle()
-    var editando by rememberSaveable { mutableStateOf(false) }
-    var correo by rememberSaveable { mutableStateOf(correoGuardado ?: "") }
-    var clave by remember { mutableStateOf("") }
-    var clave2 by remember { mutableStateOf("") }
-    val servidor = vm.config.serverUrl
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            "Si no tienes a nadie en tu círculo, o no puedes comunicarte con esa persona, entra desde cualquier " +
-                "computadora para ver dónde está tu celular, reportarlo, hacerlo sonar o terminar la alerta.",
-            style = Tipo.Nota
-        )
-        if (correoGuardado != null && !editando) {
-            Tarjeta(relleno = 16.dp) {
-                Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Etiqueta("Cuenta del panel", color = Medio)
-                    Text(correoGuardado!!, style = Tipo.Fila)
-                    if (servidor.isNotBlank()) Text("Entra en $servidor/panel", style = Tipo.Nota)
-                    if (trabajando) Text("Guardando…", style = Tipo.Nota, color = Medio)
-                    else androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Enlace("Cambiar contraseña", Modifier.weight(1f)) { editando = true }
-                        Enlace("Eliminar cuenta", Modifier.weight(1f), color = AmbarTexto) { vm.removeRescue() }
-                    }
-                }
-            }
-        } else {
-            Campo("Correo", correo, { correo = it.trim() }, ayuda = "tu@correo.com", teclado = KeyboardType.Email)
-            Campo("Contraseña (mínimo 8 caracteres)", clave, { clave = it }, oculto = true)
-            Campo("Repite la contraseña", clave2, { clave2 = it }, oculto = true)
-            Text(
-                "Anótala en un lugar seguro: no se puede recuperar. Nadie más la conoce, ni siquiera nuestro servidor.",
-                style = Tipo.Nota, color = Texto2
-            )
-            when {
-                servidor.isBlank() -> AvisoAmbar("Primero configura el servidor en \"Conexión\".")
-                trabajando -> Text("Cifrando y guardando…", style = Tipo.Nota, color = Medio)
-                else -> BotonSecundario(if (correoGuardado == null) "Crear cuenta del panel" else "Guardar") {
-                    if (clave != clave2) vm.say("Las contraseñas no coinciden.")
-                    else vm.setUpRescue(correo, clave) {
-                        clave = ""; clave2 = ""; editando = false
-                    }
-                }
-            }
-            if (editando) Enlace("Cancelar") { editando = false; clave = ""; clave2 = "" }
-        }
-    }
 }

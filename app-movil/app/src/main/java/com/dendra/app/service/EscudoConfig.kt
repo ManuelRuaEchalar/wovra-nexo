@@ -55,17 +55,12 @@ class EscudoConfig(context: Context) {
 
     /**
      * Servidor de relevo para el canal de internet. Habla el protocolo de
-     * ntfy (publicar/suscribir por HTTP); el servidor propio del equipo puede
-     * reemplazarlo cambiando esta URL.
+     * ntfy (publicar/suscribir por HTTP), sin cuentas; se puede apuntar a otro
+     * servidor ntfy cambiando esta URL.
      */
     var relayUrl: String
         get() = prefs.getString(KEY_RELAY, null)?.ifBlank { null } ?: DEFAULT_RELAY
         set(value) = prefs.edit().putString(KEY_RELAY, value.trim().trimEnd('/')).apply()
-
-    /** Servidor de Dendra (backend/): guarda la cuenta cifrada del panel web. */
-    var serverUrl: String
-        get() = prefs.getString(KEY_SERVER, null)?.ifBlank { null } ?: DEFAULT_SERVER
-        set(value) = prefs.edit().putString(KEY_SERVER, value.trim().trimEnd('/')).apply()
 
     /** Dirección Bluetooth del llavero guardián enlazado (iTag). */
     var tagAddress: String?
@@ -81,14 +76,6 @@ class EscudoConfig(context: Context) {
         get() = prefs.getLong(KEY_INBOX, 0)
         set(value) = prefs.edit().putLong(KEY_INBOX, value).apply()
 
-    /** Correo de la cuenta de rescate del panel web (null = sin cuenta). */
-    var rescueEmail: String?
-        get() = prefs.getString(KEY_RESCUE_EMAIL, null)
-        set(value) = prefs.edit().putString(KEY_RESCUE_EMAIL, value).apply()
-
-    /** Prueba ante el servidor de que este celular es dueño de su cuenta de rescate. */
-    val rescueToken: String by lazy { stored(KEY_RESCUE_TOKEN) { Crypto.randomHex(32) } }
-
     /** Marca de la última orden aplicada: evita repetir órdenes viejas. */
     var lastCommandAt: Long
         get() = prefs.getLong(KEY_CMD, 0)
@@ -101,12 +88,6 @@ class EscudoConfig(context: Context) {
 
     companion object {
         const val DEFAULT_RELAY = "https://ntfy.sh"
-        /** Servidor desplegado en Railway. Se puede cambiar en Ajustes → Conexión. */
-        const val DEFAULT_SERVER = "https://dendra-bo.up.railway.app"
-        // Conserva la clave antigua para no perder el servidor ya guardado.
-        private const val KEY_SERVER = "reward_url"
-        private const val KEY_RESCUE_EMAIL = "rescue_email"
-        private const val KEY_RESCUE_TOKEN = "rescue_token"
         private const val KEY_ID = "device_id"
         private const val KEY_SECRET = "secret"
         private const val KEY_NAME = "name"
