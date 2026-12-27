@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dendra.app.data.ble.TagLink
 import com.dendra.app.data.circle.Card
-import com.dendra.app.data.reward.Reward
 import com.dendra.app.data.shutdown.FakeShutdownService
 import com.dendra.app.data.shutdown.SignalBus
 import com.dendra.app.domain.model.AlertReason
@@ -60,15 +59,6 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
     private val _proximity = MutableStateFlow<ProximityReading?>(null)
     val proximity: StateFlow<ProximityReading?> = _proximity.asStateFlow()
 
-    // --- Recompensa garantizada (Stellar) ---
-    val reward: StateFlow<Reward?> = locator.rewards.reward
-    val rewardWorking: StateFlow<Boolean> = locator.rewards.working
-    val rewardProblem: StateFlow<String?> = locator.rewards.problem
-    fun confirmReward() = locator.rewards.confirm()
-    fun rejectRewardClaim() = locator.rewards.reject()
-    fun cancelReward() = locator.rewards.cancel()
-    fun dismissReward() = locator.rewards.dismiss()
-
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     /** Mensajes breves para el usuario (resultado de una acción). */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -87,15 +77,6 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun say(text: String) {
         _messages.tryEmit(text)
-    }
-
-    // --- Ayudar a la red (micropagos) ------------------------------------------
-
-    private val _nodeStats = MutableStateFlow<org.json.JSONObject?>(null)
-    val nodeStats: StateFlow<org.json.JSONObject?> = _nodeStats.asStateFlow()
-
-    fun refreshNodeStats() {
-        viewModelScope.launch { _nodeStats.value = locator.nodeStats() }
     }
 
     // --- Panel web (cuenta de rescate) ---------------------------------------
@@ -167,7 +148,6 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
         if (requireShield()) SignalBus.publish(signal)
     }
 
-    /** Muestra el apagado simulado ahora, sin esperar al botón de encendido. */
     /** Prueba "hacer sonar": sirena, linterna y pantalla blanca durante unos segundos. */
     fun testRing() {
         val app = getApplication<Application>()
@@ -177,6 +157,7 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** Muestra el apagado simulado ahora, sin esperar al botón de encendido. */
     fun testFakeShutdown() {
         val service = FakeShutdownService.instance
         if (service != null) {

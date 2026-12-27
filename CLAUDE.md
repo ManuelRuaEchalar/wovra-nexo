@@ -18,7 +18,7 @@ Remoto: `git@github.com:ManuelRuaEchalar/wovra-nexo.git`.
 Solo tres partes, sin carpetas sueltas en la raíz:
 
 - `app-movil/`: app Android (Kotlin + Compose), paquete `com.dendra.app`. Documentos en `app-movil/docs/`.
-- `backend/`: API Node 22 + TypeScript. Un módulo por carpeta en `src/` (`servicio.ts` + `rutas.ts`); Stellar en `src/stellar/`.
-- `frontend/`: Vite + React. Páginas en `src/paginas/` (landing, reclamo, panel); lo común en `src/compartido/`.
+- `backend/`: API Node 22 + TypeScript. Un módulo por carpeta en `src/` (`servicio.ts` + `rutas.ts`).
+- `frontend/`: Vite + React. Páginas en `src/paginas/` (landing, panel); lo común en `src/compartido/`.
 
 En la raíz solo van `Dockerfile`, `README.md`, `CLAUDE.md` y los archivos de configuración de git y Docker. El material de referencia (capturas, borradores, videos) no va al repositorio.

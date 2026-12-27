@@ -1,4 +1,4 @@
-# Dendra: un solo servicio que sirve el frontend (landing, /r/:id, /panel) y la API del backend.
+# Dendra: un solo servicio que sirve el frontend (landing, /panel) y la API del backend.
 # Contexto de compilación: la raíz del repositorio. La app móvil no entra en la imagen.
 
 # 1) Compilar el frontend (Vite).
@@ -20,5 +20,5 @@ RUN npm ci --omit=dev
 COPY backend/src ./src
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 # /datos debe ser un volumen persistente (en Railway: Attach Volume con ruta /datos).
-# Ahí quedan las recompensas, las cuentas del panel y las claves de testnet.
+# Ahí quedan las cuentas cifradas del panel.
 CMD ["node", "src/index.ts"]

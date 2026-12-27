@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Idioma del sitio, compartido por la landing, el panel y la página de reclamo:
+ * Idioma del sitio, compartido por la landing y el panel:
  * se elige una vez y se recuerda al pasar de una página a otra.
  */
 export type Idioma = 'es' | 'en'

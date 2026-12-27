@@ -51,13 +51,9 @@ p { max-width: 62ch; }
 .nota { margin: 0; font-size: 14px; color: var(--texto2); }
 .error { margin: 0; color: #b3261e; font-size: 14px; }
 
-/* --- Páginas claras (reclamo, panel) bajo el navbar fijo del sitio --- */
+/* --- Páginas claras (panel) bajo el navbar fijo del sitio --- */
 .pagina-clara > main { padding-top: 80px; }
 html:has(.pagina-clara) { scroll-padding-top: 100px; }
-.chip-prueba {
-  background: var(--ambar-suave); color: var(--ambar-texto); border-radius: 30px;
-  padding: 6px 12px; font-size: 12px; font-weight: 600;
-}
 
 /* --- Botones --- */
 .btn, .boton {
@@ -74,19 +70,10 @@ html:has(.pagina-clara) { scroll-padding-top: 100px; }
   background: none; border: none; padding: 0; color: var(--medio); font-size: 14px;
   text-decoration: underline; text-underline-offset: 4px; align-self: flex-start;
 }
-.enlace-texto { font-size: 15px; text-decoration: underline; text-underline-offset: 6px; }
 .acciones { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 28px; }
 
 /* --- Portada --- */
-.portada { position: relative; overflow: hidden; }
-.portada-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; min-height: 600px; padding-bottom: 40px; }
-.portada-texto { position: relative; z-index: 2; }
 .bajada { color: var(--texto2); font-size: 20px; max-width: 460px; }
-.portada-carga { min-height: 50vh; display: grid; place-items: center; }
-.promesa {
-  border-block: 1px solid var(--linea); padding: 18px 48px; display: flex;
-  justify-content: space-between; gap: 18px; font-size: 13px; color: var(--texto2);
-}
 
 /* Escena: anillos inclinados y tarjeta nocturna */
 .escena { position: relative; min-height: 520px; display: grid; place-items: center; }
@@ -100,13 +87,10 @@ html:has(.pagina-clara) { scroll-padding-top: 100px; }
 }
 .orbita.o1 { width: 340px; height: 210px; }
 .orbita.o2 { width: 470px; height: 300px; animation-delay: -2s; }
-.orbita.o3 { width: 580px; height: 380px; animation-delay: -4s; }
 .nodo {
   position: absolute; width: 11px; height: 11px; border-radius: 50%;
   background: var(--aurora); box-shadow: 0 0 0 7px #2bd07e16; z-index: 2;
 }
-.nodo.n1 { left: 6%; top: 32%; }
-.nodo.n2 { right: 4%; bottom: 26%; }
 @keyframes respirar { 50% { transform: rotate(-14deg) scale(1.025); opacity: 0.75; } }
 
 .tarjeta-noche {
@@ -121,12 +105,6 @@ html:has(.pagina-clara) { scroll-padding-top: 100px; }
   border-bottom: 1.5px solid var(--destello); border-radius: 50%;
   box-shadow: 0 18px 50px #2bd07e30; opacity: 0.55; pointer-events: none;
 }
-.monto {
-  position: relative; margin: 26px 0 0; font-family: Sora; font-weight: 300;
-  font-size: 88px; line-height: 1; letter-spacing: -0.06em;
-}
-.monto span { font-size: 26px; color: var(--aurora); margin-left: 8px; letter-spacing: 0; font-weight: 400; }
-.equivalente { margin: 10px 0 0; color: var(--destello); font-size: 14px; }
 .tarjeta-noche blockquote {
   margin: 20px 0 0; padding-left: 14px; border-left: 1px solid #9ff0c455;
   color: var(--texto-noche); font-style: italic; font-size: 16px;
@@ -140,24 +118,9 @@ html:has(.pagina-clara) { scroll-padding-top: 100px; }
   text-decoration: underline; text-underline-offset: 4px;
 }
 
-/* --- Panel de reclamo --- */
-.seccion-reclamo { padding-top: 64px; padding-bottom: 24px; }
 .panel { background: var(--superficie); border: 1px solid var(--linea); border-radius: 28px; padding: 44px; }
-.reclamo { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 56px; }
-.reclamo-intro h2 { margin-bottom: 16px; }
-.pasos-reclamo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.pasos-reclamo > li {
-  display: grid; grid-template-columns: 52px 1fr; gap: 12px;
-  padding: 26px 0; border-bottom: 1px solid var(--linea);
-}
-.pasos-reclamo > li:first-child { padding-top: 0; }
-.pasos-reclamo > li:last-child { border-bottom: 0; padding-bottom: 0; }
-.numero { font-family: Sora; font-weight: 300; font-size: 22px; color: var(--texto2); }
-.pasos-reclamo > li.hecho .numero { color: var(--aurora); }
 
 .pila { display: flex; flex-direction: column; gap: 14px; }
-.fila { display: flex; gap: 10px; }
-.fila input { flex: 1; min-width: 0; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--texto2); }
 input {
   font: inherit; font-weight: 400; padding: 13px 16px; border: 1px solid var(--linea);
@@ -168,76 +131,17 @@ input.codigo { letter-spacing: 6px; font-weight: 700; text-transform: uppercase;
 .cuenta { margin: 0; font-size: 15px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 code { background: var(--bruma); color: var(--medio); padding: 3px 8px; border-radius: 8px; font-size: 14px; }
 
-/* Avisos de estado: tarjeta con anillo */
 .aviso { display: grid; grid-template-columns: 90px 1fr; gap: 28px; align-items: center; }
 .aviso h2 { margin: 0 0 8px; font-size: clamp(28px, 3vw, 40px); }
 .aviso p { margin: 0; color: var(--texto2); }
-.anillo-aviso {
-  width: 90px; height: 56px; border: 2px solid var(--aurora); border-radius: 50%;
-  transform: rotate(-14deg); position: relative; box-shadow: 0 0 26px #2bd07e40;
-}
-.anillo-aviso::after {
-  content: ''; position: absolute; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--tinta); left: 50%; top: 50%; transform: translate(-50%, -50%);
-}
-.aviso.espera .anillo-aviso { border-color: var(--destello); box-shadow: none; animation: respirar 4s ease-in-out infinite; }
-.aviso.alerta .anillo-aviso { border-color: var(--ambar); box-shadow: 0 0 26px #e08a2e40; }
 
-.verificacion { margin-top: 18px; padding: 0 8px; }
-.verificacion summary { cursor: pointer; color: var(--medio); font-weight: 600; font-size: 15px; }
-.verificacion ol { padding-left: 20px; margin: 12px 0 0; }
-.verificacion li { padding: 6px 0; font-size: 15px; }
-.verificacion li a { color: var(--medio); text-decoration: underline; text-underline-offset: 4px; }
-.verificacion li span { color: var(--texto2); font-size: 13px; margin-left: 10px; }
 
-/* --- Cómo funciona --- */
-.canal { background: var(--bruma-suave); padding: 80px 0; margin-top: 72px; }
-.canal h2 { max-width: 720px; }
-.linea-pasos { list-style: none; padding: 0; margin: 36px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
-.linea-pasos li { border-top: 1px solid #95b4a5; padding-top: 20px; }
-.titulo-paso { font-family: Sora; font-weight: 300; font-size: 22px; letter-spacing: -0.03em; }
-.linea-pasos p { color: var(--texto2); font-size: 15px; margin: 10px 0 0; }
-
-/* --- Confianza --- */
 .seccion { padding: 96px 0; }
-.intro { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: end; }
-.intro > p { color: var(--texto2); }
 .principios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 44px; }
 .principios article { border-top: 1px solid var(--linea); padding-top: 18px; }
 .principios p { font-size: 16px; color: var(--texto2); margin: 0; }
-.estado-proyecto {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 60px; background: var(--bruma-suave);
-  border-radius: 20px; padding: 40px; margin-top: 64px;
-}
-.estado-proyecto h3 { margin-top: 10px; font-size: 26px; }
-.estado-proyecto p:not(.eyebrow) { font-size: 15px; color: var(--texto2); }
 
-/* --- Preguntas --- */
-.faq { max-width: 820px; margin: 0 auto; }
-.faq details { border-bottom: 1px solid var(--linea); padding: 20px 0; }
-.faq summary { cursor: pointer; font-size: 19px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
-.faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: '+'; font-family: Sora; font-weight: 300; font-size: 24px; color: var(--medio); line-height: 1; }
-.faq details[open] summary::after { content: '−'; }
-.faq details p { font-size: 16px; color: var(--texto2); margin: 12px 0 0; }
 
-/* --- Cierre nocturno --- */
-.cierre {
-  position: relative; overflow: hidden; background: var(--noche); color: var(--fondo);
-  text-align: center; padding: 96px 24px;
-}
-.cierre::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 120%, #2bd07e55, transparent 65%);
-}
-.orbita-cierre {
-  position: absolute; left: 50%; top: 50%; width: 760px; height: 300px;
-  border: 1px solid #9ff0c433; border-radius: 50%; transform: translate(-50%, -50%) rotate(-14deg);
-}
-.cierre > *:not(.orbita-cierre) { position: relative; }
-.cierre .eyebrow { color: var(--destello); margin: 0 auto; }
-.cierre h2 { max-width: 760px; margin: 18px auto; }
-.cierre p:not(.eyebrow) { margin: 0 auto; color: var(--texto-noche); }
 
 /* --- Panel web --- */
 .panel-web { min-height: 70vh; padding-bottom: 80px; }
@@ -303,9 +207,6 @@ code { background: var(--bruma); color: var(--medio); padding: 3px 8px; border-r
   .entrar-grid, .tablero-grid { grid-template-columns: 1fr; gap: 32px; }
   .registro li { grid-template-columns: 1fr; gap: 2px; }
   .wrap { padding: 0 28px; }
-  .promesa { padding: 18px 28px; }
-  .reclamo { grid-template-columns: 1fr; gap: 28px; }
-  .linea-pasos { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 700px) {
@@ -313,24 +214,13 @@ code { background: var(--bruma); color: var(--medio); padding: 3px 8px; border-r
   body { font-size: 16px; }
   .wrap { padding: 0 20px; }
   .marca { font-size: 18px; }
-  .portada-grid { grid-template-columns: 1fr; gap: 0; min-height: 0; padding-top: 12px; padding-bottom: 8px; }
   .bajada { font-size: 17px; }
   .escena { min-height: 430px; }
   .orbita.o1 { width: 75%; height: 170px; }
   .orbita.o2 { width: 100%; height: 240px; }
-  .orbita.o3 { width: 120%; height: 310px; }
   .tarjeta-noche { transform: rotate(-2deg); padding: 26px 22px 22px; }
-  .monto { font-size: 72px; }
-  .promesa { flex-direction: column; gap: 8px; padding: 16px 20px; }
-  .seccion-reclamo { padding-top: 36px; }
   .panel { padding: 26px 20px; border-radius: 22px; }
-  .pasos-reclamo > li { grid-template-columns: 1fr; gap: 6px; }
   .aviso { grid-template-columns: 1fr; gap: 18px; }
-  .canal { padding: 56px 0; margin-top: 48px; }
-  .linea-pasos { grid-template-columns: 1fr; }
   .seccion { padding: 64px 0; }
-  .intro, .principios, .estado-proyecto { grid-template-columns: 1fr; gap: 22px; }
-  .estado-proyecto { padding: 26px; margin-top: 40px; }
-  .cierre { padding: 64px 20px; }
-  .orbita-cierre { width: 520px; height: 220px; }
+  .principios { grid-template-columns: 1fr; gap: 22px; }
 }

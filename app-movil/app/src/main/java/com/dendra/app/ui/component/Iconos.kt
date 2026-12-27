@@ -32,7 +32,6 @@ object Iconos {
 
     val Escudo = trazo("M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z")
     val Reportar = trazo("M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z", "M12 8v5M12 16v.5", ancho = 1.7f)
-    val Ciudad = trazo("M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14")
     val Circulo = trazo(circulo(9f, 8f, 3f), "M3 19c0-3 2.7-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M21 19c0-2.4-1.6-4.2-4-4.8")
     val Ajustes = trazo("M4 7h10M18 7h2M4 17h4M12 17h8", circulo(16f, 7f, 2f), circulo(10f, 17f, 2f))
     val Atras = trazo("M15 6l-6 6 6 6", ancho = 1.6f)
@@ -40,14 +39,6 @@ object Iconos {
     val Mas = trazo("M12 5v14M5 12h14", ancho = 1.6f)
     val Check = trazo("M5 12.5l4.5 4.5L19 7.5", ancho = 1.8f)
     val Buscar = trazo(circulo(11f, 11f, 6f), "M20 20l-4.5-4.5", ancho = 1.6f)
-    val Fila = trazo("M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4 20h11M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h5")
-    val Micros = trazo("M7 3h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M5 11h14M8 18v2M16 18v2")
-    val Senal = trazo("M4 20v-3M9 20v-7M14 20V9M19 20V4")
-    val Llegue = trazo("M4 11l8-6 8 6v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8z", "M9 14l2 2 4-4")
-    val Huellita = trazo(
-        circulo(8f, 7f, 1.6f), circulo(16f, 7f, 1.6f), circulo(5f, 12f, 1.6f), circulo(19f, 12f, 1.6f),
-        "M12 11c-2.5 0-5 3.5-5 6 0 1.7 1.5 2.5 3 2l2-.6 2 .6c1.5.5 3-.3 3-2 0-2.5-2.5-6-5-6z"
-    )
     val Guardian = trazo(circulo(12f, 12f, 3f), "M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4")
     val Candado = trazo("M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z", "M8 11V8a4 4 0 0 1 8 0v3")
     val Ubicacion = trazo("M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z", circulo(12f, 9.5f, 2.5f))

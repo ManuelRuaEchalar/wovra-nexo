@@ -13,5 +13,4 @@ export const sitio = {
   ] as { nombre: string; rol?: string }[],
   /** Correo de contacto público del equipo. */
   contacto: 'asd.solucionesdigitales@gmail.com',
-  hackathon: 'National Startups Hackathon by Stellar · 2026',
 }

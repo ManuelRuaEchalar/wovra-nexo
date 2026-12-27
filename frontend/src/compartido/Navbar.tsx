@@ -4,12 +4,11 @@ import { Logo } from './Logo'
 import type { TextosSitio } from './textos'
 import './sitio.css'
 
-const SECCIONES = ['senal', 'red', 'recompensa', 'privacidad', 'equipo'] as const
+const SECCIONES = ['senal', 'red', 'privacidad', 'equipo'] as const
 
 /**
  * Barra de todo el sitio. En la landing enlaza a sus secciones y marca la que se
- * está leyendo; en el panel y en la página de reclamo, las mismas secciones llevan
- * a la landing. "Reportar mi celular" abre el panel web desde cualquier página.
+ * está leyendo; en el panel, las mismas secciones llevan a la landing. "Reportar mi celular" abre el panel web desde cualquier página.
  */
 export function Navbar({
   t,
@@ -18,7 +17,7 @@ export function Navbar({
 }: {
   t: TextosSitio['nav']
   cambiarIdioma: () => void
-  pagina: 'landing' | 'panel' | 'reclamo'
+  pagina: 'landing' | 'panel'
 }) {
   const enLanding = pagina === 'landing'
   const base = enLanding ? '' : '/'
@@ -58,7 +57,6 @@ export function Navbar({
   const nombres: Record<(typeof SECCIONES)[number], string> = {
     senal: t.senal,
     red: t.red,
-    recompensa: t.recompensa,
     privacidad: t.privacidad,
     equipo: t.equipo,
   }

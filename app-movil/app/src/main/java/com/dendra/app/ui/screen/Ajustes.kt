@@ -58,13 +58,7 @@ fun AjustesScreen(vm: EscudoViewModel, refresco: Int, onGuardian: () -> Unit) {
     var nombre by rememberSaveable { mutableStateOf(vm.config.userName) }
     var numero by rememberSaveable { mutableStateOf(vm.config.phone ?: "") }
     var relevo by rememberSaveable { mutableStateOf(vm.config.relayUrl) }
-    var recompensa by rememberSaveable { mutableStateOf(vm.config.rewardBs.takeIf { it > 0 }?.toString() ?: "") }
-    var mensajeRecompensa by rememberSaveable { mutableStateOf(vm.config.rewardMessage) }
-    var servidorRecompensas by rememberSaveable { mutableStateOf(vm.config.rewardServerUrl) }
-    // Lo guardado, como estado: las preferencias no avisan a la pantalla cuando cambian.
-    var recompensaGuardada by rememberSaveable {
-        mutableStateOf(Triple(vm.config.rewardBs, vm.config.rewardMessage, vm.config.rewardServerUrl))
-    }
+    var servidor by rememberSaveable { mutableStateOf(vm.config.serverUrl) }
     val accesibilidad = refresco.let { Permisos.apagadoFalso(context) }
     val sinAhorro = refresco.let { Permisos.sinAhorroBateria(context) }
 
@@ -150,55 +144,6 @@ fun AjustesScreen(vm: EscudoViewModel, refresco: Int, onGuardian: () -> Unit) {
             }
         }
 
-        Seccion("Recompensa si lo pierdes") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Si reportan este celular como perdido, el monto se bloquea en un escrow de Stellar y la pantalla " +
-                        "muestra un código para que quien lo encuentre lo cobre al devolverlo. Tú confirmas el pago. " +
-                        "Nunca se ofrece en un robo.",
-                    style = Tipo.Nota
-                )
-                Campo(
-                    "Monto en bolivianos (vacío = sin recompensa)", recompensa,
-                    { recompensa = it.filter(Char::isDigit).take(3) },
-                    ayuda = "50", teclado = KeyboardType.Number
-                )
-                Campo("Mensaje para quien lo encuentre", mensajeRecompensa, { mensajeRecompensa = it.take(120) }, ayuda = "Gracias por devolverlo")
-                var compartir by rememberSaveable { mutableStateOf(vm.config.rewardSharePct > 0) }
-                Tarjeta(relleno = 16.dp) {
-                    FilaItem(
-                        "Compartir 10 % con la red",
-                        "Si te lo devuelven, una parte va a los teléfonos que lo vieron y avisaron dónde estaba"
-                    ) {
-                        Interruptor(compartir) {
-                            compartir = it
-                            vm.config.rewardSharePct = if (it) 10 else 0
-                        }
-                    }
-                }
-                Campo("Servidor de recompensas", servidorRecompensas, { servidorRecompensas = it.trim() }, ayuda = "https://…", teclado = KeyboardType.Uri)
-                val monto = recompensa.toIntOrNull() ?: 0
-                if (Triple(monto, mensajeRecompensa.trim(), servidorRecompensas.trimEnd('/')) != recompensaGuardada) {
-                    BotonSecundario("Guardar recompensa") {
-                        vm.config.rewardBs = monto
-                        vm.config.rewardMessage = mensajeRecompensa
-                        vm.config.rewardServerUrl = servidorRecompensas
-                        recompensa = vm.config.rewardBs.takeIf { it > 0 }?.toString() ?: ""
-                        servidorRecompensas = vm.config.rewardServerUrl
-                        recompensaGuardada = Triple(vm.config.rewardBs, vm.config.rewardMessage, vm.config.rewardServerUrl)
-                        vm.say(
-                            if (vm.config.rewardBs > 0) "Listo: ${vm.config.rewardBs} Bs si se pierde (máximo ${EscudoConfig.MAX_REWARD_BS})."
-                            else "Recompensa desactivada."
-                        )
-                    }
-                }
-            }
-        }
-
-        Seccion("Ayudas a la red") {
-            AyudasRed(vm)
-        }
-
         Seccion("Panel web") {
             PanelWeb(vm)
         }
@@ -245,6 +190,14 @@ fun AjustesScreen(vm: EscudoViewModel, refresco: Int, onGuardian: () -> Unit) {
                         vm.say("Servidor guardado. Cierra y abre la app para aplicarlo.")
                     }
                 }
+                Campo("Servidor de Dendra (panel web)", servidor, { servidor = it.trim() }, ayuda = EscudoConfig.DEFAULT_SERVER, teclado = KeyboardType.Uri)
+                if (servidor.trimEnd('/') != vm.config.serverUrl) {
+                    BotonSecundario("Guardar servidor del panel") {
+                        vm.config.serverUrl = servidor
+                        servidor = vm.config.serverUrl
+                        vm.say("Servidor del panel guardado.")
+                    }
+                }
             }
         }
     }
@@ -276,7 +229,7 @@ private fun PanelWeb(vm: EscudoViewModel) {
     var correo by rememberSaveable { mutableStateOf(correoGuardado ?: "") }
     var clave by remember { mutableStateOf("") }
     var clave2 by remember { mutableStateOf("") }
-    val servidor = vm.config.rewardServerUrl
+    val servidor = vm.config.serverUrl
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -306,7 +259,7 @@ private fun PanelWeb(vm: EscudoViewModel) {
                 style = Tipo.Nota, color = Texto2
             )
             when {
-                servidor.isBlank() -> AvisoAmbar("Primero configura el servidor en \"Recompensa si lo pierdes\".")
+                servidor.isBlank() -> AvisoAmbar("Primero configura el servidor en \"Conexión\".")
                 trabajando -> Text("Cifrando y guardando…", style = Tipo.Nota, color = Medio)
                 else -> BotonSecundario(if (correoGuardado == null) "Crear cuenta del panel" else "Guardar") {
                     if (clave != clave2) vm.say("Las contraseñas no coinciden.")
@@ -319,49 +272,3 @@ private fun PanelWeb(vm: EscudoViewModel) {
         }
     }
 }
-
-/**
- * Lo que este teléfono ganó como nodo: cada aviso útil que entregó de un
- * celular ajeno en alerta se paga en USDC desde el fondo de la red.
- */
-@Composable
-private fun AyudasRed(vm: EscudoViewModel) {
-    val stats by vm.nodeStats.collectAsStateWithLifecycle()
-    androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshNodeStats() }
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            "Con el Escudo activo, tu celular escucha por Bluetooth a los celulares perdidos o robados que pasan cerca " +
-                "y entrega su aviso cifrado (sin poder leerlo). Cada aviso útil se paga en USDC en la red Stellar, " +
-                "desde un fondo que se alimenta con las suscripciones.",
-            style = Tipo.Nota
-        )
-        val s = stats
-        Tarjeta(relleno = 16.dp) {
-            if (s == null) {
-                Column(Modifier.padding(vertical = 14.dp)) {
-                    Text("Todavía no hay datos de la red.", style = Tipo.Nota)
-                }
-            } else {
-                FilaItem("Avisos útiles entregados", "Celulares ajenos que ayudaste a ubicar") {
-                    Text(s.optInt("avisos").toString(), style = Tipo.Fila, color = Medio)
-                }
-                Separador()
-                FilaItem("Ganado por avisos", "Pagado ${usdc(s.optDouble("pagadoUsdc"))} · por pagar ${usdc(s.optDouble("pendienteUsdc"))}") {
-                    Text(usdc(s.optDouble("ganadoUsdc")), style = Tipo.Fila, color = Medio)
-                }
-                if (s.optDouble("recompensasUsdc") > 0) {
-                    Separador()
-                    FilaItem("De recompensas compartidas", "Dueños que recuperaron su celular gracias a tu aviso") {
-                        Text(usdc(s.optDouble("recompensasUsdc")), style = Tipo.Fila, color = Medio)
-                    }
-                }
-            }
-        }
-        s?.optString("enlaceCuenta")?.takeIf { it.isNotBlank() }?.let { enlace ->
-            Enlace("Ver tu cuenta en la red Stellar", color = Medio) { runCatching { uri.openUri(enlace) } }
-        }
-    }
-}
-
-private fun usdc(v: Double) = if (v.isNaN()) "0 USDC" else "%.2f USDC".format(v).replace('.', ',')

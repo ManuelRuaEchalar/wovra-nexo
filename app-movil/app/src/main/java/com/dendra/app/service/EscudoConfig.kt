@@ -62,22 +62,10 @@ class EscudoConfig(context: Context) {
         get() = prefs.getString(KEY_RELAY, null)?.ifBlank { null } ?: DEFAULT_RELAY
         set(value) = prefs.edit().putString(KEY_RELAY, value.trim().trimEnd('/')).apply()
 
-    /**
-     * Recompensa (en bolivianos) que se bloquea en Stellar si este celular se
-     * reporta como perdido. 0 = desactivada.
-     */
-    var rewardBs: Int
-        get() = prefs.getInt(KEY_REWARD_BS, 0)
-        set(value) = prefs.edit().putInt(KEY_REWARD_BS, value.coerceIn(0, MAX_REWARD_BS)).apply()
-
-    var rewardMessage: String
-        get() = prefs.getString(KEY_REWARD_MSG, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_REWARD_MSG, value.trim().take(200)).apply()
-
-    /** Servidor de recompensas (backend/), el que publica los escrows. */
-    var rewardServerUrl: String
-        get() = prefs.getString(KEY_REWARD_URL, null)?.ifBlank { null } ?: DEFAULT_REWARD_SERVER
-        set(value) = prefs.edit().putString(KEY_REWARD_URL, value.trim().trimEnd('/')).apply()
+    /** Servidor de Dendra (backend/): guarda la cuenta cifrada del panel web. */
+    var serverUrl: String
+        get() = prefs.getString(KEY_SERVER, null)?.ifBlank { null } ?: DEFAULT_SERVER
+        set(value) = prefs.edit().putString(KEY_SERVER, value.trim().trimEnd('/')).apply()
 
     /** Dirección Bluetooth del llavero guardián enlazado (iTag). */
     var tagAddress: String?
@@ -92,18 +80,6 @@ class EscudoConfig(context: Context) {
     var inboxSince: Long
         get() = prefs.getLong(KEY_INBOX, 0)
         set(value) = prefs.edit().putLong(KEY_INBOX, value).apply()
-
-    /**
-     * Identificador de este teléfono como nodo de la red: va en los avisos
-     * ajenos que reenvía, para cobrar el micropago. No se relaciona con el id
-     * del equipo, así reenviar no revela quién eres.
-     */
-    val nodeId: String by lazy { stored(KEY_NODE) { Crypto.randomHex(8) } }
-
-    /** Porcentaje de la recompensa que se comparte con los nodos que vieron el celular. */
-    var rewardSharePct: Int
-        get() = prefs.getInt(KEY_SHARE, 10)
-        set(value) = prefs.edit().putInt(KEY_SHARE, value.coerceIn(0, 50)).apply()
 
     /** Correo de la cuenta de rescate del panel web (null = sin cuenta). */
     var rescueEmail: String?
@@ -125,14 +101,10 @@ class EscudoConfig(context: Context) {
 
     companion object {
         const val DEFAULT_RELAY = "https://ntfy.sh"
-        /** Backend desplegado en Railway (testnet). Se puede cambiar en Ajustes → Recompensa. */
-        const val DEFAULT_REWARD_SERVER = "https://dendra-bo.up.railway.app"
-        const val MAX_REWARD_BS = 340
-        private const val KEY_REWARD_BS = "reward_bs"
-        private const val KEY_REWARD_MSG = "reward_msg"
-        private const val KEY_REWARD_URL = "reward_url"
-        private const val KEY_NODE = "node_id"
-        private const val KEY_SHARE = "reward_share_pct"
+        /** Servidor desplegado en Railway. Se puede cambiar en Ajustes → Conexión. */
+        const val DEFAULT_SERVER = "https://dendra-bo.up.railway.app"
+        // Conserva la clave antigua para no perder el servidor ya guardado.
+        private const val KEY_SERVER = "reward_url"
         private const val KEY_RESCUE_EMAIL = "rescue_email"
         private const val KEY_RESCUE_TOKEN = "rescue_token"
         private const val KEY_ID = "device_id"

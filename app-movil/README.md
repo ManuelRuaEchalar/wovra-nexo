@@ -1,8 +1,8 @@
 # Dendra · App móvil (Android)
 
-Módulo **Escudo antirrobo** de *Dendra* (antes Red Centinela) (National Tech
-Hackathon Bolivia 2026), en Android nativo con Kotlin y Jetpack Compose,
-siguiendo las líneas de diseño **Halo + Nocturno**.
+App **antirrobo** de Dendra: encuentra un celular robado o perdido, con o sin
+internet. Android nativo con Kotlin y Jetpack Compose, siguiendo las líneas de
+diseño **Halo + Nocturno**.
 
 ## Qué hace hoy
 
@@ -20,12 +20,9 @@ siguiendo las líneas de diseño **Halo + Nocturno**.
 | Guardián: llavero Bluetooth tipo iTag | Programado, **sin probar con un llavero real** |
 | Apagado falso | Funciona con el permiso de accesibilidad (ver notas) |
 | Modo encontrado (pantalla sobre el bloqueo) | Funciona |
-| Recompensa garantizada en Stellar (escrow de Trustless Work) al reportarlo perdido: monto y QR en la pantalla de perdido; el dueño confirma el pago al recuperarlo | Programado, **sin probar en teléfonos** (requiere el `backend/`) |
-| Micropagos en USDC (Stellar) a los teléfonos que entregan avisos útiles de celulares ajenos; opción de compartir el 10 % de la recompensa con ellos | Funciona en testnet (pagos simulados con avisos confirmados por la API; sin probar con dos teléfonos) |
 | Panel web: seguir y controlar el celular desde cualquier navegador, sin círculo (la cuenta se crea en el inicio de la app; cifrada en el teléfono) | Funciona (probado con el emulador y el `backend/`) |
 | Fotos con la cámara frontal, desbloqueo fallido | No incluido |
 | Reporte por web / número de servicio, mapa de flasheo | No incluido (rol Servidor) |
-| Ciudad (Fila, Micros, Señal), Llegué, Huellita | Solo aparecen como "Próximamente" |
 
 ## Cómo funciona de verdad
 

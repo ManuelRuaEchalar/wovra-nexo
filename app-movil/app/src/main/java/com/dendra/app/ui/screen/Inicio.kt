@@ -171,8 +171,8 @@ private fun Cuenta(vm: EscudoViewModel, onBack: () -> Unit, onNext: () -> Unit) 
     var correo by rememberSaveable { mutableStateOf(creada ?: "") }
     var clave by remember { mutableStateOf("") }
     var clave2 by remember { mutableStateOf("") }
-    var servidor by rememberSaveable { mutableStateOf(vm.config.rewardServerUrl) }
-    val sinServidor = vm.config.rewardServerUrl.isBlank()
+    var servidor by rememberSaveable { mutableStateOf(vm.config.serverUrl) }
+    val sinServidor = vm.config.serverUrl.isBlank()
     val valida = creada != null || (correo.contains('@') && clave.length >= 8 && clave == clave2)
 
     Paso(
@@ -195,7 +195,7 @@ private fun Cuenta(vm: EscudoViewModel, onBack: () -> Unit, onNext: () -> Unit) 
             when {
                 creada != null -> onNext()
                 else -> {
-                    if (sinServidor && servidor.isNotBlank()) vm.config.rewardServerUrl = servidor
+                    if (sinServidor && servidor.isNotBlank()) vm.config.serverUrl = servidor
                     vm.setUpRescue(correo, clave) { clave = ""; clave2 = ""; onNext() }
                 }
             }
