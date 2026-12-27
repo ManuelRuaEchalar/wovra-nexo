@@ -141,8 +141,9 @@ class CircleSync(
     suspend fun acceptCommand(command: RemoteCommand, fromId: String, at: Long) {
         val from = circle.byId(fromId) ?: return
         val now = clock()
-        if (at <= config.lastCommandAt || at < now - MAX_COMMAND_AGE || at > now + CLOCK_SKEW) return
-        config.lastCommandAt = at
+        // Por persona: el reloj atrasado de alguien no debe anular sus órdenes por las de otro.
+        if (at <= config.lastCommandAt(from.id) || at < now - MAX_COMMAND_AGE || at > now + CLOCK_SKEW) return
+        config.setLastCommandAt(from.id, at)
         onCommand?.invoke(command, from)
     }
 

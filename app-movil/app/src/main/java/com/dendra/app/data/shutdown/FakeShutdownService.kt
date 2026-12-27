@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Resources
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -16,8 +17,11 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import com.dendra.app.domain.model.ShieldStatus
 import com.dendra.app.domain.model.SystemSignal
+import com.dendra.app.service.EscudoService
 import com.dendra.app.service.ServiceLocator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,9 +59,20 @@ class FakeShutdownService : AccessibilityService() {
         } else {
             registerReceiver(dialogsReceiver, filter)
         }
+        // Android siempre revive este servicio (al encender, al actualizar o si cerraron la app),
+        // incluso donde la marca bloquea el autoinicio: se aprovecha para levantar el Escudo.
+        if (!EscudoService.running && ServiceLocator.from(this).config.shieldEnabled) EscudoService.start(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            // El contenido del menú puede cargar bastante después del aviso: se mira varias veces.
+            handler.removeCallbacks(lookForMenu)
+            if (overlay == null && shouldAct() && !detectMenu()) {
+                LOOK_AGAIN_MS.forEach { handler.postDelayed(lookForMenu, it) }
+            }
+            return
+        }
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val name = event.className?.toString() ?: return
         if (POWER_MENU_HINTS.any { name.contains(it, ignoreCase = true) }) {
@@ -66,12 +81,56 @@ class FakeShutdownService : AccessibilityService() {
         }
     }
 
-    private fun onPowerMenu() {
-        if (overlay != null) return
+    private val lookForMenu = Runnable { if (overlay == null && shouldAct()) detectMenu() }
+
+    /**
+     * En MIUI/HyperOS el menú de apagado no anuncia su nombre: se reconoce porque es
+     * la única ventana del sistema con los botones "Apagar" y "Reiniciar" a la vez.
+     * No se lee ni se guarda nada más, y solo se mira con el celular bloqueado.
+     */
+    private fun detectMenu(): Boolean {
+        val found = runCatching {
+            windows.any { w ->
+                w.type == AccessibilityWindowInfo.TYPE_SYSTEM &&
+                    w.root?.let { hasButton(it, powerOffTexts) && hasButton(it, restartTexts) } == true
+            }
+        }.getOrDefault(false)
+        if (found) {
+            handler.removeCallbacks(lookForMenu)
+            Log.d(TAG, "Menú de apagado reconocido por sus botones")
+            onPowerMenu()
+        }
+        return found
+    }
+
+    private fun hasButton(root: AccessibilityNodeInfo, labels: Set<String>): Boolean = labels.any { label ->
+        root.findAccessibilityNodeInfosByText(label).orEmpty().any {
+            it.text?.toString().equals(label, ignoreCase = true) ||
+                it.contentDescription?.toString().equals(label, ignoreCase = true)
+        }
+    }
+
+    // Textos que usa el propio Android, en el idioma del celular.
+    private val powerOffTexts by lazy { systemTexts("global_action_power_off", "Apagar", "Power off") }
+    private val restartTexts by lazy { systemTexts("global_action_restart", "Reiniciar", "Restart", "Reboot") }
+
+    private fun systemTexts(name: String, vararg common: String): Set<String> {
+        val id = Resources.getSystem().getIdentifier(name, "string", "android")
+        val own = if (id != 0) runCatching { getString(id) }.getOrNull() else null
+        return (listOfNotNull(own) + common).toSet()
+    }
+
+    /** Solo con el Escudo activo y el celular bloqueado. */
+    private fun shouldAct(): Boolean {
         val locator = ServiceLocator.from(this)
         val armed = locator.coordinator.state.value.status != ShieldStatus.INACTIVO
         val locked = (getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
-        if (!locator.config.fakeShutdown || !armed || !locked) return
+        return locator.config.fakeShutdown && armed && locked
+    }
+
+    private fun onPowerMenu() {
+        if (overlay != null) return
+        if (!shouldAct()) return
         show()
         SignalBus.publish(SystemSignal.APAGADO_FALSO)
     }
@@ -145,6 +204,7 @@ class FakeShutdownService : AccessibilityService() {
 
     companion object {
         private const val TAG = "ApagadoFalso"
+        private val LOOK_AGAIN_MS = longArrayOf(100, 250, 500, 900, 1_500)
 
         /** Nombres de la ventana del menú de apagado (Android puro, MIUI, One UI…). */
         private val POWER_MENU_HINTS = listOf("globalactions", "ShutdownDialog", "PowerMenu", "PowerOff")

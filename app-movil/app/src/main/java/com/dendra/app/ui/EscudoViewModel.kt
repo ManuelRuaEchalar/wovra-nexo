@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -199,7 +200,17 @@ class EscudoViewModel(app: Application) : AndroidViewModel(app) {
         member, if (stolen) RemoteCommand.ROBO else RemoteCommand.PERDIDA
     )
 
+    /** Hasta cuándo suena el celular de cada quien, para ofrecer "silenciar" en cualquier pantalla. */
+    private val _ringingUntil = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val ringingUntil: StateFlow<Map<String, Long>> = _ringingUntil.asStateFlow()
+
     fun command(member: CircleMember, command: RemoteCommand) {
+        when (command) {
+            RemoteCommand.SONAR ->
+                _ringingUntil.update { it + (member.id to System.currentTimeMillis() + ServiceLocator.RING_SECONDS * 1000L) }
+            RemoteCommand.SILENCIAR, RemoteCommand.RECUPERADO -> _ringingUntil.update { it - member.id }
+            else -> Unit
+        }
         viewModelScope.launch {
             val result = locator.sendCommand(member, command)
             say(

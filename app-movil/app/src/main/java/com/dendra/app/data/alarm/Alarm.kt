@@ -39,6 +39,8 @@ object Alarm {
     /** Si ya estaba sonando, empieza de nuevo el conteo. */
     @Synchronized
     fun ring(context: Context, seconds: Int, flash: Boolean = false) {
+        // Si ya sonaba, el volumen de ahora es el de la sirena: se conserva el que tenía la persona.
+        val original = previousVolume
         stop(context)
         sonando.value = true
         val app = context.applicationContext
@@ -49,7 +51,7 @@ object Alarm {
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dendra:sirena")
                 .apply { setReferenceCounted(false); acquire((seconds + 2) * 1000L) }
         }.getOrNull()
-        previousVolume = runCatching { audio.getStreamVolume(AudioManager.STREAM_ALARM) }.getOrNull()
+        previousVolume = original ?: runCatching { audio.getStreamVolume(AudioManager.STREAM_ALARM) }.getOrNull()
         // Quien tenga el celular puede bajar el volumen con los botones: se repone cada segundo.
         val keepLoud = object : Runnable {
             override fun run() {

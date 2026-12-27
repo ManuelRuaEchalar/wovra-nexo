@@ -135,6 +135,21 @@ class SignalLocatorTest {
         assertTrue(fix!!.meters in 1.0..15.0)
     }
 
+    /** Caso visto en un celular real: apoyado en una mesa mostraba una flecha. */
+    @Test
+    fun `quieto mirando a un solo lado no muestra flecha aunque la senal varie`() {
+        val rnd = java.util.Random(5)
+        for (seed in 1..30) {
+            val locator = SignalLocator(Random(seed))
+            var drift = 0.0
+            repeat(300) {
+                drift = 0.97 * drift + 1.2 * rnd.nextGaussian()
+                val fix = locator.onSignal((-74 + drift + 3 * rnd.nextGaussian()).toInt(), 29f + it % 3, -59, it * 100L)
+                assertEquals(null, fix?.bearing)
+            }
+        }
+    }
+
     @Test
     fun `cuenta pasos y no se deja llevar por el temblor de la mano`() {
         val walk = StepDetector()

@@ -137,7 +137,11 @@ class ServiceLocator private constructor(context: Context) {
                 if (command == RemoteCommand.ROBO) coordinator.reportStolen(by = from.name)
                 else coordinator.reportLost(by = from.name)
             }
-            RemoteCommand.RECUPERADO -> coordinator.standDown(by = from.name)
+            RemoteCommand.RECUPERADO -> {
+                coordinator.standDown(by = from.name)
+                Alarm.stop(appContext)
+                notifier.cancelRing()
+            }
             RemoteCommand.SONAR -> {
                 Alarm.ring(appContext, RING_SECONDS, flash = true)
                 notifier.ringing(from.name, canSilence = canSilence())
@@ -254,7 +258,7 @@ class ServiceLocator private constructor(context: Context) {
     }
 
     companion object {
-        private const val RING_SECONDS = 60
+        const val RING_SECONDS = 60
         private const val SMS_FALLBACK_AFTER_MS = 25_000L
         private const val SEEK_MS = 3 * 60_000L
         private const val PENDING_MS = 12 * 3_600_000L

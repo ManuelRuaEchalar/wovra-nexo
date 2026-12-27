@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -102,6 +101,7 @@ fun SeguimientoScreen(
     val members by vm.members.collectAsStateWithLifecycle()
     val remote by vm.remote.collectAsStateWithLifecycle()
     val presence by vm.presence.collectAsStateWithLifecycle()
+    val sonandoHasta by vm.ringingUntil.collectAsStateWithLifecycle()
     val member = members.firstOrNull { it.id == memberId }
     if (member == null) {
         LaunchedEffect(Unit) { onBack() }
@@ -212,7 +212,10 @@ fun SeguimientoScreen(
                 Box(Modifier.weight(1f)) { BotonPrincipal("Buscar de cerca", Modifier.height(52.dp), onClick = onBuscar) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BotonSecundario("Hacer sonar", Modifier.weight(1f)) { vm.command(member, RemoteCommand.SONAR) }
+                val sonando = ahora(1_000) < (sonandoHasta[member.id] ?: 0L)
+                BotonSecundario(if (sonando) "Silenciar" else "Hacer sonar", Modifier.weight(1f)) {
+                    vm.command(member, if (sonando) RemoteCommand.SILENCIAR else RemoteCommand.SONAR)
+                }
                 BotonSecundario("Abrir en Maps", Modifier.weight(1f)) {
                     if (last == null) vm.say("Todavía no hay una ubicación") else abrirMapa(context, last.point, member.name)
                 }
@@ -371,7 +374,7 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
     val sweep by vm.sweep.collectAsStateWithLifecycle()
     val guide by vm.guide.collectAsStateWithLifecycle()
     val encendido by vm.bluetoothOn.collectAsStateWithLifecycle()
-    var sonandoHasta by remember { mutableLongStateOf(0L) }
+    val sonandoHasta by vm.ringingUntil.collectAsStateWithLifecycle()
     val now = ahora(1_000)
     val band = reading?.band ?: ProximityBand.SIN_SENAL
     val porMapa = reading == null && guide?.byMap == true
@@ -434,7 +437,7 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
                     rumbo != null -> "Gira despacio una vuelta completa, con el celular frente al pecho, o camina unos pasos para saber hacia dónde ir."
                     else -> "Sigue moviéndote despacio"
                 },
-                style = Tipo.Cuerpo, color = TextoNoche, textAlign = TextAlign.Center
+                style = Tipo.Cuerpo, color = TextoNoche, textAlign = TextAlign.Center, minLines = 3
             )
             if (reading != null) {
                 Spacer(Modifier.height(6.dp))
@@ -448,14 +451,12 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
                 )
             }
         }
-        if (now < sonandoHasta) {
+        if (now < (sonandoHasta[member.id] ?: 0L)) {
             BotonDestello("Silenciar ese celular", alto = 56.dp) {
-                sonandoHasta = 0
                 vm.command(member, RemoteCommand.SILENCIAR)
             }
         } else {
             BotonDestello("Hacer sonar ese celular", alto = 56.dp) {
-                sonandoHasta = System.currentTimeMillis() + RING_MS
                 vm.command(member, RemoteCommand.SONAR)
             }
         }
@@ -464,7 +465,6 @@ fun BuscarScreen(vm: EscudoViewModel, memberId: String, onBack: () -> Unit) {
 
 /** Margen de la brújula a partir del cual la flecha engaña más de lo que ayuda. */
 private const val COMPASS_BAD_DEG = 30f
-private const val RING_MS = 60_000L
 
 /**
  * Brújula de señal: el anillo muestra, para cada dirección ya barrida, qué tan

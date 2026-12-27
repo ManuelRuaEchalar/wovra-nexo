@@ -14,14 +14,15 @@ diseño **Halo + Nocturno**.
 | Cascada internet → SMS → Bluetooth → memoria local | Funciona (ver notas) |
 | Seguimiento en vivo con mapa y ruta completa | Funciona |
 | Búsqueda de cerca por Bluetooth ("caliente/frío") y hacer sonar | Funciona |
-| Flecha hacia el celular: junta señal, brújula y pasos | Programado en la 0.5; probado **solo en simulación** |
+| Flecha hacia el celular: junta señal, brújula y pasos | La brújula y la distancia funcionan en teléfonos; la puntería de la flecha al caminar está probada **solo en simulación** |
 | Flecha y metros hacia la última ubicación cuando no hay señal Bluetooth | Programado en la 0.5, **sin probar en teléfonos** |
-| Sirena propia, linterna al máximo, silenciar a distancia y órdenes por Bluetooth directo | Programado, **sin probar en teléfonos** |
-| Aviso Bluetooth de largo alcance (LE Coded), si los dos teléfonos lo soportan | Programado en la 0.5, **sin probar en teléfonos** |
+| Sirena propia, linterna, silenciar a distancia y órdenes por Bluetooth directo, sin internet | Funciona (dos Xiaomi) |
+| Aviso Bluetooth de largo alcance (LE Coded), si los dos teléfonos lo soportan | Se emite en un Redmi Note 14; **alcance sin medir** |
+| El Escudo vuelve solo al actualizar o si lo cierran, aun sin autoinicio | Funciona al actualizar, si el apagado falso está activado en Accesibilidad |
 | Alerta sola al quedar aislado; apagado falso con prioridad sobre la pantalla de perdido | Programado en la 0.3, **sin probar en teléfonos** |
 | Guardián: celular de quien va contigo | Funciona |
 | Guardián: llavero Bluetooth tipo iTag | Programado, **sin probar con un llavero real** |
-| Apagado falso | Funciona con el permiso de accesibilidad (ver notas) |
+| Apagado falso | Funciona en MIUI (Android 13) y HyperOS (Android 16) con el permiso de accesibilidad (ver notas) |
 | Modo encontrado (pantalla sobre el bloqueo) | Funciona |
 | Fotos con la cámara frontal, desbloqueo fallido | No incluido |
 

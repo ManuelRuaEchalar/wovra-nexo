@@ -180,7 +180,7 @@ fun EscudoScreen(
                 Separador()
                 FilaDato(
                     "Ruta guardada",
-                    if (state.pendingToSend > 0) "${state.pendingToSend} puntos sin enviar" else "al día",
+                    if (state.pendingToSend > 0) "${state.pendingToSend} ${if (state.pendingToSend == 1) "punto" else "puntos"} sin enviar" else "al día",
                     onClick = onRegistro
                 )
             }

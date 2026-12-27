@@ -51,15 +51,22 @@ class SignalLocator(private val random: Random = Random.Default, private val cou
     private var bucketAt = 0L
     private var last: Fix? = null
 
+    /** Sectores de 30° hacia los que ya se miró (un bit cada uno) y pasos dados en esta búsqueda. */
+    private var looked = 0
+    private var steps = 0
+
     fun reset() {
         started = false
         bucket.clear()
         last = null
+        looked = 0
+        steps = 0
     }
 
     /** Quien busca dio un paso hacia [headingDeg]: el equipo queda, relativo a él, ese tanto más atrás. */
     fun onStep(headingDeg: Float) {
         if (!started) return
+        steps++
         val heading = Math.toRadians(headingDeg.toDouble())
         for (i in 0 until count) {
             val length = STEP_M * (1 + 0.18 * gauss())
@@ -75,6 +82,7 @@ class SignalLocator(private val random: Random = Random.Default, private val cou
      * @return la estimación al día, o null si todavía no hay ninguna.
      */
     fun onSignal(rssiDbm: Int, headingDeg: Float?, rssiAtOneMeter: Int, now: Long): Fix? {
+        if (headingDeg != null) looked = looked or (1 shl (((headingDeg % 360 + 360) % 360) / 30).toInt().coerceAtMost(11))
         if (bucket.isEmpty()) bucketAt = now
         bucket.add(rssiDbm)
         if (now - bucketAt < BUCKET_MS) return last
@@ -171,7 +179,9 @@ class SignalLocator(private val random: Random = Random.Default, private val cou
         val agreement = hypot(east, north).coerceIn(1e-6, 1.0)
         val spread = Math.toDegrees(if (agreement > 0.5) sqrt(-2 * ln(agreement)) else acos(2 * agreement - 1))
         val bearing = ((Math.toDegrees(atan2(east, north)) + 360) % 360).toFloat()
-        return Fix(bearing.takeIf { agreement >= MIN_AGREEMENT }, abs(spread).coerceAtMost(180.0).toFloat(), median)
+        // Quieto y mirando a un solo lado, el vaivén de la señal parece una dirección y no lo es.
+        val evidence = Integer.bitCount(looked) >= MIN_SECTORS || steps >= MIN_STEPS
+        return Fix(bearing.takeIf { evidence && agreement >= MIN_AGREEMENT }, abs(spread).coerceAtMost(180.0).toFloat(), median)
     }
 
     /** Normal estándar (Box-Muller). */
@@ -185,6 +195,8 @@ class SignalLocator(private val random: Random = Random.Default, private val cou
         /** Cuánto pesa cada tanda de lecturas. Con menos de 0,9 la flecha tarda demasiado en decidirse. */
         const val TEMPER = 1.2
         const val MAX_M = 60.0
+        const val MIN_SECTORS = 5
+        const val MIN_STEPS = 5
         /** Desde aquí se muestra la flecha; el abanico de la pantalla dice cuán firme es. */
         const val MIN_AGREEMENT = 0.35
     }
