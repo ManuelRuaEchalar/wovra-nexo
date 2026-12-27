@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { config } from "../config.ts";
 
 /**
- * Almacén mínimo en un archivo JSON. Suficiente para la demo de la hackathon;
+ * Almacén mínimo en un archivo JSON. Suficiente para el piloto;
  * en producción se reemplaza por una base de datos.
  */
 export class Almacen<T> {

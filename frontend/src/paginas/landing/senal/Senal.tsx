@@ -13,14 +13,14 @@ const capturas = Object.fromEntries(
 )
 
 /**
- * Qué captura muestra cada celular en cada uno de los seis pasos (null: sigue la anterior).
+ * Qué captura muestra cada celular en cada uno de los siete pasos (null: sigue la anterior).
  * Una captura que falta a mitad del recorrido no se muestra: el celular sigue con la anterior.
  */
 const pantallasDeseadas: Pantallas = {
-  //     0 apertura  1 prepáralo  2 reportar   3 recompensa  4 mapa          5 brújula   6 sonar      7 Stellar   8 pagado
-  tuyo: ['inicio', 'armar', 'inicio', 'perdido', null, null, 'sonando', 'perdido', 'devuelto'],
-  nodo: ['brujula', null, null, null, null, null, null, 'reclamo', 'recompensa'],
-  circulo: ['seguimiento', null, 'reportar', null, 'seguimiento', 'brujula', null, null, null],
+  //     0 apertura  1 prepáralo  2 reportar   3 ayuda o apagado  4 mapa      5 brújula   6 sonar
+  tuyo: ['inicio', 'armar', 'inicio', 'perdido', null, null, 'sonando'],
+  nodo: ['brujula', null, null, null, null, null, null],
+  circulo: ['seguimiento', null, 'reportar', null, 'seguimiento', 'brujula', null],
 }
 const pantallas = Object.fromEntries(
   Object.entries(pantallasDeseadas).map(([rol, lista]) => [rol, lista.map((n, i) => (i > 0 && n && !capturas[n] ? null : n))]),
@@ -34,9 +34,6 @@ const nombres: Record<string, string> = {
   seguimiento: 'Seguimiento',
   brujula: 'Buscar de cerca',
   sonando: 'Hacer sonar',
-  reclamo: 'Reclamo',
-  recompensa: 'Recompensa',
-  devuelto: 'Recompensa',
 }
 
 /** `?escena=N` empieza el recorrido en esa escena (para revisarlas una por una). */

@@ -1,7 +1,7 @@
 package com.dendra.app.data.rescue
 
 import com.dendra.app.data.crypto.Crypto
-import com.dendra.app.data.reward.RewardClient
+import com.dendra.app.data.net.ServerClient
 import com.dendra.app.service.EscudoConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,7 +23,7 @@ import javax.crypto.spec.SecretKeySpec
  * contraseña. El servidor guarda el bloque cifrado y no puede abrirlo.
  * El navegador (frontend, /panel) hace la misma derivación.
  */
-class RescueManager(private val config: EscudoConfig, private val client: RewardClient) {
+class RescueManager(private val config: EscudoConfig, private val client: ServerClient) {
 
     val email: String? get() = config.rescueEmail
 

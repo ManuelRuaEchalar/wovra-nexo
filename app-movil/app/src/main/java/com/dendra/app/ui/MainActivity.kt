@@ -35,7 +35,6 @@ import com.dendra.app.ui.screen.AgregarScreen
 import com.dendra.app.ui.screen.AjustesScreen
 import com.dendra.app.ui.screen.BuscarScreen
 import com.dendra.app.ui.screen.CirculoScreen
-import com.dendra.app.ui.screen.CiudadScreen
 import com.dendra.app.ui.screen.EscudoScreen
 import com.dendra.app.ui.screen.GuardianScreen
 import com.dendra.app.ui.screen.Inicio
@@ -58,7 +57,7 @@ private sealed interface Pantalla {
     data object Guardian : Pantalla
 }
 
-/** Única Activity de la app: primer uso o las cuatro pestañas del diseño. */
+/** Única Activity de la app: primer uso o las tres pestañas del diseño. */
 class MainActivity : ComponentActivity() {
 
     /** Miembro cuyo seguimiento hay que abrir (se llegó tocando una notificación). */
@@ -153,10 +152,8 @@ private fun App(vm: EscudoViewModel, pendingTrack: String?, onTrackConsumed: () 
                             onReport = { abrir(Pantalla.Reportar(null)) },
                             onGuardian = { abrir(Pantalla.Guardian) },
                             onRegistro = { abrir(Pantalla.Registro(null)) },
-                            onAjustes = { pestana = Pestana.AJUSTES },
-                            onCiudad = { pestana = Pestana.CIUDAD }
+                            onAjustes = { pestana = Pestana.AJUSTES }
                         )
-                        Pestana.CIUDAD -> CiudadScreen()
                         Pestana.CIRCULO -> CirculoScreen(
                             vm,
                             onAdd = { abrir(Pantalla.Agregar) },

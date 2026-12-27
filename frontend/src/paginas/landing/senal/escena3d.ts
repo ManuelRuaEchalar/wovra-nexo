@@ -68,10 +68,9 @@ const FUERA_DER = P(2.2, 0.05, -1, -0.4, 0, 0)
 
 /**
  * Una pose por escena del guion (ver `textos.ts`): 0 apertura, 1 prepáralo,
- * 2 reportar, 3 recompensa o apagado falso, 4 mapa, 5 brújula, 6 hacer sonar,
- * 7 recompensa en Stellar, 8 devuelto y pagado.
+ * 2 reportar, 3 pide ayuda o finge apagarse, 4 mapa, 5 brújula, 6 hacer sonar.
  * "tuyo" es el celular perdido, "circulo" el de tu gente y "nodo" un tercero
- * (el celular que pasa cerca y, al final, quien lo devuelve).
+ * (el celular de la red que pasa cerca).
  */
 const POSES: Record<Rol, Pose[]> = {
   tuyo: [
@@ -82,8 +81,6 @@ const POSES: Record<Rol, Pose[]> = {
     P(-0.95, -0.08, -1, 0.2, 0.03, 0.75, 0.3),
     P(0.75, -0.05, -0.5, -0.2, 0.03, 0.9, 0.5),
     P(0.55, 0, 0.35, -0.14, 0.03, 1, 0.9),
-    P(0.7, 0, -0.3, -0.16, 0.03, 0.9, 0.6),
-    P(-0.62, 0, 0.3, 0.14, 0.03, 1, 0.7),
   ],
   nodo: [
     P(1, 0.05, -0.9, -0.25, 0.03, 0.8, 0.3),
@@ -93,8 +90,6 @@ const POSES: Record<Rol, Pose[]> = {
     P(-0.15, 0.05, -1.15, -0.05, 0.03, 0.8, 0.3),
     FUERA_DER,
     FUERA_DER,
-    P(-0.55, 0.03, 0.35, 0.14, 0.03, 1, 0.6),
-    P(0.66, 0.03, 0.3, -0.14, 0.03, 1, 0.8),
   ],
   circulo: [
     P(-1, 0.05, -0.9, 0.25, 0.03, 0.8, 0.3),
@@ -104,21 +99,17 @@ const POSES: Record<Rol, Pose[]> = {
     P(0.62, 0, 0.35, -0.12, 0.03, 1, 0.75),
     P(-0.5, 0, 0.35, 0.14, 0.03, 1, 0.7),
     P(-0.7, 0.03, -0.3, 0.18, 0.03, 0.9, 0.4),
-    FUERA_IZQ,
-    FUERA_IZQ,
   ],
 }
 
 /** Intensidad de cada flujo de señal en cada escena. */
 const FLUJOS = {
-  onda: [0.6, 0, 0, 1, 0, 0, 0.35, 0.4, 0], // el celular perdido emite
-  bluetooth: [0.8, 0, 0, 0, 1, 0, 0, 0, 0], // perdido → celular cercano
-  internet: [0.8, 0, 0, 0, 1, 0, 0, 0, 0], // celular cercano → círculo
-  orden: [0, 0, 1, 0, 0, 0, 0.7, 0, 0], // círculo → perdido: reportar, hacer sonar
-  cerca: [0, 0, 0, 0, 0, 1, 0, 0, 0], // perdido → círculo, de cerca (brújula)
-  reclamo: [0, 0, 0, 0, 0, 0, 0, 0.8, 0], // quien lo encontró → escrow
-  pago: [0, 0, 0, 0, 0, 0, 0, 0, 1], // el escrow paga a quien lo devolvió
-  sonar: [0, 0, 0, 0, 0, 0, 1, 0, 0], // hacer sonar: gira, vibra, linterna y ondas de sonido
+  onda: [0.6, 0, 0, 1, 0, 0, 0.35], // el celular perdido emite
+  bluetooth: [0.8, 0, 0, 0, 1, 0, 0], // perdido → celular cercano
+  internet: [0.8, 0, 0, 0, 1, 0, 0], // celular cercano → círculo
+  orden: [0, 0, 1, 0, 0, 0, 0.7], // círculo → perdido: reportar, hacer sonar
+  cerca: [0, 0, 0, 0, 0, 1, 0], // perdido → círculo, de cerca (brújula)
+  sonar: [0, 0, 0, 0, 0, 0, 1], // hacer sonar: gira, vibra, linterna y ondas de sonido
 }
 
 /** Intensidad de un flujo en el progreso p, interpolada entre escenas. */
@@ -455,8 +446,6 @@ export function crearEscena(canvas: HTMLCanvasElement, op: OpcionesEscena): Esce
   const internet = crearFlujo(700, 'arco', 0.9, 0.4)
   const orden = crearFlujo(520, 'arco', 0.6, 0.36)
   const cerca = crearFlujo(520, 'arco', 0.2, 0.3)
-  const reclamo = crearFlujo(420, 'arco', 0.5, 0.3)
-  const pago = crearFlujo(560, 'arco', 0.5, 0.3)
 
   const centroPantalla = (t: Telefono, z = FRENTE + 0.05) => mundo.worldToLocal(t.grupo.localToWorld(new THREE.Vector3(0, 0, z)))
 
@@ -665,8 +654,6 @@ export function crearEscena(canvas: HTMLCanvasElement, op: OpcionesEscena): Esce
     moverArco(internet, centroPantalla(nodo), centroPantalla(circulo), intensidad(FLUJOS.internet, p), tiempo)
     moverArco(orden, centroPantalla(circulo), centroPantalla(tuyo), intensidad(FLUJOS.orden, p), tiempo)
     moverArco(cerca, centroPantalla(tuyo), centroPantalla(circulo), intensidad(FLUJOS.cerca, p), tiempo)
-    moverArco(reclamo, centroPantalla(nodo), centroPantalla(tuyo), intensidad(FLUJOS.reclamo, p), tiempo)
-    moverArco(pago, centroPantalla(tuyo), centroPantalla(nodo), intensidad(FLUJOS.pago, p), tiempo)
 
     if (!reducido) {
       for (let i = 0; i < nPolvo; i++) {

@@ -42,6 +42,7 @@ import com.dendra.app.data.ble.TagLink
 import com.dendra.app.domain.model.CommChannel
 import com.dendra.app.domain.model.ShieldStatus
 import com.dendra.app.ui.EscudoViewModel
+import com.dendra.app.ui.component.BotonAlerta
 import com.dendra.app.ui.component.BotonDestello
 import com.dendra.app.ui.component.BotonPrincipal
 import com.dendra.app.ui.component.Chip
@@ -67,7 +68,6 @@ import com.dendra.app.ui.theme.Texto2
 import com.dendra.app.ui.theme.TextoNoche
 import com.dendra.app.ui.theme.Tinta
 import com.dendra.app.ui.theme.Tipo
-import com.dendra.app.ui.component.TarjetaRecompensa
 import com.dendra.app.util.Format
 import kotlinx.coroutines.delay
 
@@ -92,8 +92,7 @@ fun EscudoScreen(
     onReport: () -> Unit,
     onGuardian: () -> Unit,
     onRegistro: () -> Unit,
-    onAjustes: () -> Unit,
-    onCiudad: () -> Unit
+    onAjustes: () -> Unit
 ) {
     val state by vm.shield.collectAsStateWithLifecycle()
     val members by vm.members.collectAsStateWithLifecycle()
@@ -161,8 +160,6 @@ fun EscudoScreen(
             }
         }
 
-        TarjetaRecompensa(vm)
-
         if (!activo) {
             BotonPrincipal("Activar Escudo") { vm.startShield() }
         } else {
@@ -187,42 +184,7 @@ fun EscudoScreen(
             }
         }
 
-        // Módulos de la red. Hoy está construido el Escudo; el resto llega después.
-        val filas = listOf(
-            listOf(Triple("Fila", Iconos.Fila, false), Triple("Micros", Iconos.Micros, false), Triple("Señal", Iconos.Senal, false)),
-            listOf(Triple("Llegué", Iconos.Llegue, false), Triple("Huellita", Iconos.Huellita, false), Triple("Reportar", Iconos.Reportar, true))
-        )
-        filas.forEach { fila ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                fila.forEach { (titulo, icono, alerta) ->
-                    Modulo(titulo, icono, alerta, Modifier.weight(1f)) { if (alerta) onReport() else onCiudad() }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Modulo(titulo: String, icono: ImageVector, alerta: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(20.dp)
-    Column(
-        modifier = modifier.clip(forma)
-            .background(if (alerta) AmbarSuave else Superficie)
-            .then(if (alerta) Modifier else Modifier.border(1.dp, Linea, forma))
-            .toque(onClick = onClick).padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            Modifier.size(40.dp)
-                .then(if (alerta) Modifier.background(Ambar, CircleShape) else Modifier.border(1.dp, Linea, CircleShape))
-                .alpha(if (alerta) 1f else 0.6f),
-            contentAlignment = Alignment.Center
-        ) { Icon(icono, null, tint = if (alerta) AmbarOscuro else Medio, modifier = Modifier.size(20.dp)) }
-        Text(
-            titulo, style = Tipo.Nota.copy(fontWeight = FontWeight(if (alerta) 600 else 500)),
-            color = if (alerta) AmbarTinta else Texto2
-        )
+        BotonAlerta("Reportar un celular", onClick = onReport)
     }
 }
 
@@ -253,37 +215,6 @@ private fun TarjetaEnAlerta(vm: EscudoViewModel, now: Long) {
                 )
             }
             BotonDestello("Lo recuperé") { vm.standDown() }
-        }
-    }
-}
-
-// --- Ciudad (aún no construido) -----------------------------------------------------------
-
-@Composable
-fun CiudadScreen() {
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
-            .padding(top = 12.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text("Ciudad", style = Tipo.Titulo)
-        Text(
-            "La misma red que cuida tu celular medirá la fila del surtidor, mostrará dónde viene tu micro y " +
-                "qué operadora tiene mejor señal. Esta versión construye primero el Escudo.",
-            style = Tipo.Cuerpo
-        )
-        Tarjeta(radio = 24.dp, relleno = 16.dp) {
-            val modulos = listOf(
-                Triple("Fila", "Espera real en cada surtidor", Iconos.Fila),
-                Triple("Micros", "Dónde viene y qué tan lleno", Iconos.Micros),
-                Triple("Señal", "Cobertura real por operadora", Iconos.Senal)
-            )
-            modulos.forEachIndexed { i, (titulo, nota, icono) ->
-                com.dendra.app.ui.component.FilaItem(
-                    titulo, nota, inicio = { com.dendra.app.ui.component.IconoRedondo(icono) }
-                ) { Chip("Próximamente", fondo = Color.Transparent, color = Texto2, borde = Linea) }
-                if (i < modulos.lastIndex) Separador()
-            }
         }
     }
 }

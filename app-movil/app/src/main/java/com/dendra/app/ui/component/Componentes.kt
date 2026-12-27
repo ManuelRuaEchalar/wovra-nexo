@@ -403,7 +403,6 @@ fun CabeceraSimple(titulo: String, subtitulo: String? = null, onBack: () -> Unit
 
 enum class Pestana(val titulo: String, val icono: ImageVector) {
     ESCUDO("Escudo", Iconos.Escudo),
-    CIUDAD("Ciudad", Iconos.Ciudad),
     CIRCULO("Círculo", Iconos.Circulo),
     AJUSTES("Ajustes", Iconos.Ajustes)
 }

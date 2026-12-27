@@ -1,5 +1,5 @@
 /*
- * Navbar y pie de todo el sitio (landing, panel, reclamo). Llevan sus propias variables
+ * Navbar y pie de todo el sitio (landing y panel). Llevan sus propias variables
  * para verse igual sobre la noche de la landing y sobre el fondo claro de las otras páginas.
  */
 .nav, .sitio-pie {
@@ -109,7 +109,7 @@
 .sitio-pie { background: #03100e; color: var(--sn-suave); padding: 72px 0 28px; font-size: 15px; border-top: 1px solid var(--sn-linea); }
 .sitio-pie-grid {
   max-width: 1240px; margin: 0 auto; padding: 0 40px;
-  display: grid; grid-template-columns: 1.3fr 0.8fr 1.3fr 1.1fr; gap: 40px;
+  display: grid; grid-template-columns: 1.4fr 0.8fr 1.4fr; gap: 40px;
 }
 .sitio-pie h4 {
   font: 600 12px Hanken, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sn-destello);
@@ -126,7 +126,6 @@
   max-width: 1240px; margin: 48px auto 0; padding: 22px 40px 0; border-top: 1px solid var(--sn-linea);
   display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--sn-tenue);
 }
-.sitio-pie-prueba { color: #f0b571; }
 @media (max-width: 900px) {
   .sitio-pie-grid { grid-template-columns: 1fr 1fr; padding: 0 22px; }
   .sitio-pie-final { padding: 22px 22px 0; }
